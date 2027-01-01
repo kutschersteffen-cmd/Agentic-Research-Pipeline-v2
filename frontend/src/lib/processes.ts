@@ -137,6 +137,7 @@ export const WORKSPACES: Workspace[] = [
     runTypes: ["transition_barrier_refresh", "transition_barrier_derivation"],
     screens: [
       ["#/transition/reference", "Reference Library"],
+      ["#/transition/tables", "Reference Tables"],
       ["#/portfolios", "Portfolios"],
       ["#/transition/workbench", "Schema Workbench"],
       ["#/transition/benchmarks", "Benchmarks"],
@@ -144,7 +145,7 @@ export const WORKSPACES: Workspace[] = [
       ["#/transitionBarrier", "Transition Barriers"],
       ["#/argus/new/transition_plan", "Transition Plans"],
     ],
-    row: ["#/transition/reference", "#/portfolios", "#/transition/workbench", "#/transition/benchmarks", "#/transition/plans", "#/transitionBarrier"],
+    row: ["#/transition/reference", "#/transition/tables", "#/portfolios", "#/transition/workbench", "#/transition/benchmarks", "#/transition/plans", "#/transitionBarrier"],
     more: ["#/argus/new/transition_plan"],
     processes: [
       {

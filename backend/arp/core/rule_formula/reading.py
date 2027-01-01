@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from typing import Any, Literal, NamedTuple
 
 from arp.core.rule_formula.tree import (
@@ -16,6 +16,7 @@ from arp.core.rule_formula.tree import (
     YES_NO_CALLS,
     FormulaError,
     FormulaField,
+    FormulaTable,
     Tree,
     by_name,
     children,
@@ -58,6 +59,7 @@ USAGE = {
     "contains": 'Write contains([Field], "word").',
     "year": "Write year([Date field]).",
 }
+LOOKUP = 'Write lookup("Table", key) or lookup("Limit").'
 ELSEWHERE = {"lookup", "nearest", "peer_rank"}  # functions of the language that this place does not have
 _FIELD_KINDS = {"total": "number", "falls": "number", "rises": "number", "contains": "text", "year": "date"}  # what the field in a function must be
 
@@ -318,6 +320,8 @@ class _Kind(NamedTuple):
 class _KindCheck:
     """Kinds and units of every part, inner parts first. A yes/no field that stands alone is completed on the way."""
 
+    tables: Mapping[str, FormulaTable] = {}  # by id, where the place has `lookup`
+
     def __init__(self, fields: list[FormulaField]) -> None:
         self.fields = fields
         self.by_id = {f.id: f for f in fields}
@@ -327,7 +331,7 @@ class _KindCheck:
 
     def misfit(self, node: _Node) -> FormulaError:
         typed = node.get("value")
-        shown = typed if isinstance(typed, str) else self.by_id[node["field"]].name if set(node) == {"field"} else write(node, self.fields)
+        shown = typed if isinstance(typed, str) else self.by_id[node["field"]].name if set(node) == {"field"} else write(node, self.fields, self.tables)
         return FormulaError(misfit(shown), node.span)
 
     def statement(self, node: _Node) -> _Node:
@@ -405,7 +409,7 @@ class _KindCheck:
 
     def same_unit(self, node: _Node, a: Tree, a_unit: Unit | None, b: Tree, b_unit: Unit | None) -> Unit | None:
         if not fit(a_unit, b_unit):
-            says = [f"{say(part, self.fields)} {unit.phrase()}" for part, unit in ((a, a_unit), (b, b_unit))]
+            says = [f"{say(part, self.fields, self.tables)} {unit.phrase()}" for part, unit in ((a, a_unit), (b, b_unit))]
             raise FormulaError(f"{says[0]}, {says[1]}. ARP cannot compare them.", node.span)
         return b_unit if a_unit is None else a_unit
 
@@ -420,7 +424,7 @@ class _KindCheck:
         if sign == "^":
             for part, kind in zip(args, kinds, strict=True):
                 if kind.unit and kind.unit.parts:
-                    raise FormulaError(at_power(part, kind.unit, self.fields), part.span)
+                    raise FormulaError(at_power(part, kind.unit, self.fields, self.tables), part.span)
             return _Kind("number", unit and Unit())
         for i, kind in enumerate(kinds[1:], 1):
             before = args[0] if i == 1 else {"calc": sign, "args": args[:i]}

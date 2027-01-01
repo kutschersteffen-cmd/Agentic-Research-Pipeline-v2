@@ -91,6 +91,7 @@ from arp.api.routers import (
     publish,
     ratings,
     rd_lab_workspace,
+    reference_tables,
     refine,
     reporting,
     research_folders,
@@ -317,6 +318,7 @@ app.include_router(taxonomy_researcher.router, dependencies=[Depends(authorize)]
 app.include_router(calibration.router, dependencies=[Depends(authorize)])
 app.include_router(standard_reports.router, dependencies=[Depends(authorize)])  # before the builder's /{report_id} routes
 app.include_router(reporting.router, dependencies=[Depends(authorize)])
+app.include_router(reference_tables.router, dependencies=[Depends(authorize)])
 app.include_router(review.router, dependencies=[Depends(authorize)])
 app.include_router(inbox.router, dependencies=[Depends(authorize)])
 app.include_router(waiting.router, dependencies=[Depends(authorize)])

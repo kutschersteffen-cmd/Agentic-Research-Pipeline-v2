@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Literal
 
-from sqlalchemy import select, text, update
+from sqlalchemy import Text, cast, exists, or_, select, text, update
 from sqlalchemy.exc import IntegrityError
 
 from arp.core.auth import Principal, is_author, needs_second_person
@@ -120,6 +120,19 @@ def versions(calculation_id: str) -> list[tuple[int, dict, str, datetime]]:
     with transaction() as session:
         rows = session.scalars(select(CalculationVersion).where(CalculationVersion.calculation_id == calculation_id).order_by(CalculationVersion.version))
         return [(v.version, v.body, v.released_by, v.released_at) for v in rows]
+
+
+def reading(table_id: str) -> list[tuple[str, str]]:
+    """(project, name) of every calculation whose released formula, or the formula of an approved case, names this reference table."""
+    own_formula = exists().where(CalculationCase.calculation_id == CalculationModel.calculation_id, CalculationCase.state == "approved",
+                                 cast(CalculationCase.body, Text).contains(table_id))
+    with transaction() as session:
+        query = (
+            select(CalculationModel.project_id, CalculationModel.name)
+            .join(CalculationVersion, (CalculationVersion.calculation_id == CalculationModel.calculation_id) & (CalculationVersion.version == CalculationModel.released_version))
+            .where(CalculationModel.removed_at.is_(None), or_(cast(CalculationVersion.body, Text).contains(table_id), own_formula))
+            .order_by(CalculationModel.project_id, CalculationModel.name))
+        return [(project_id, name) for project_id, name in session.execute(query)]
 
 
 def version_body(calculation_id: str, version: int) -> dict:

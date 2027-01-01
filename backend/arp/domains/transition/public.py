@@ -32,6 +32,19 @@ from arp.domains.transition.overlays import (
     ratify_pathway,
 )
 from arp.domains.transition.projects import Theme, create_project, get_project, list_projects
+from arp.domains.transition.reference_tables import (
+    ReleaseTable,
+    SaveTable,
+    TableBody,
+    TableList,
+    TableView,
+    create_table,
+    get_table,
+    list_tables,
+    released_tables,
+)
+from arp.domains.transition.reference_tables import release as release_table
+from arp.domains.transition.reference_tables import save_draft as save_table_draft
 from arp.domains.transition.research import (
     TransitionResearchDraft,
     approve_source,
@@ -53,6 +66,17 @@ from arp.transition_data.benchmarks import check_benchmarks, load_benchmarks, se
 DOMAIN_NAME = "transition"
 
 __all__ = [
+    "ReleaseTable",
+    "SaveTable",
+    "TableBody",
+    "TableList",
+    "TableView",
+    "create_table",
+    "get_table",
+    "list_tables",
+    "release_table",
+    "released_tables",
+    "save_table_draft",
     "BARRIER_RUN_TYPE",
     "CompanyInputs",
     "DOMAIN_NAME",

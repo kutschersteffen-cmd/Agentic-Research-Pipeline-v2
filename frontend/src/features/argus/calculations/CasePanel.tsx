@@ -93,6 +93,17 @@ export function CasePanel({ project, calc, companyId, name, year, result, ways, 
           })}
         </ul>
       ) : <p className="muted">{parts.length ? "The value is made from the parts below." : "No input was found."}</p>}
+      {!!result.tables?.length && (
+        <ul className="calc-inputs" aria-label="From reference tables">
+          {result.tables.map((t) => (
+            <li key={`${t.table}/${t.key}`} className="calc-input">
+              <div><span>{t.key ? `${t.table} for ${t.key}` : t.table}</span><span className="mono">{[t.value, t.unit].filter((x) => x !== null).join(" ")}</span></div>
+              <div className="muted">Reference table, version {t.version}</div>
+              <div className="muted">{t.source}</div>
+            </li>
+          ))}
+        </ul>
+      )}
 
       {parts.length > 0 && (
         <>

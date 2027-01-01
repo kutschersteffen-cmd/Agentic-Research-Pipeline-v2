@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 
 from arp.core.rule_formula import FormulaError, FormulaField, Tree, write_calculation
 from arp.core.rule_formula.tree import walk
 from arp.domains.argus.calculations.fields import ProjectSchemas
 from arp.domains.argus.calculations.model import Calculation, Cell, Group, Input, ObjectField, OwnCase, Result, read_way
 from arp.domains.argus.calculations.solve import fingerprint, objects_for, parts_for, pick_watch, solve
+from arp.domains.argus.calculations.tables import Released, table_watch
 from arp.domains.argus.calculations.views import Body, GroupBody
 from arp.schemas.datapoints import FieldDefinition
 
@@ -68,7 +69,8 @@ def body_of(stored: dict, all_fields: list[FormulaField]) -> Body:
     """The released version as the text a person reads, with the names the schema has now (a field that is gone keeps its old name)."""
     known = {f.id: f for f in all_fields}
     fields = [*all_fields, *(FormulaField(i, name, "number") for i, name in stored["names"].items() if i not in known)]
-    return Body(ways=[write_calculation(tree, fields) for tree in stored["ways"]], scope=stored["scope"], group=stored["group"],
+    tables = Released()
+    return Body(ways=[write_calculation(tree, fields, tables) for tree in stored["ways"]], scope=stored["scope"], group=stored["group"],
                 figures=stored.get("figures"), objects=stored.get("objects"))
 
 
@@ -101,6 +103,7 @@ def result_json(r: Result) -> dict:
     return {"state": r.state, "value": r.value, "unit": r.unit, "parts": [{"name": s.name, "share": s.share} for s in r.parts] if r.parts else None,
             "reason": r.reason, "way": r.way, "worked": r.worked, "inputs": [input_json(i) for i in r.inputs], "printed": r.printed,
             "printed_unit": r.printed_unit, "gap": r.gap,
+            **({"tables": [asdict(t) for t in r.tables]} if r.tables else {}),
             **({"objects": [{"type_id": o.type_id, "name": o.name, "options": list(o.options), "chosen": o.chosen} for o in r.objects]} if r.objects else {})}
 
 
@@ -125,7 +128,7 @@ def one_result(calculation: Calculation, stored: dict, cells: list[Cell], year: 
     read = {*field_ids(*stored["ways"]), calculation.result.id, *(field_ids(case.formula) if case and case.formula else ())}
     cells = [c for c in cells if c.field_id in read]
     made = solve(calculation, cells, year, answers, case, alternatives, objects)
-    return Made(made, [*fingerprint(cells, made.reads), *(pick_watch(case.values, year, alternatives or {}) if case else [])], case and case.case_id)
+    return Made(made, [*fingerprint(cells, (r for r in made.reads if not r.table)), *table_watch(calculation.tables, made.reads), *(pick_watch(case.values, year, alternatives or {}) if case else [])], case and case.case_id)
 
 
 def results_of(calculation: Calculation, stored: dict, cells_by_company: Mapping[str, list[Cell]], companies: list[str],

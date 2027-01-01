@@ -34,6 +34,7 @@ from arp.domains.argus.calculations.views import (
     DecideSuggestion,
     InputCoverage,
     InputView,
+    LookedUpView,
     NewCase,
     ObjectView,
     Queued,
@@ -72,7 +73,8 @@ def _view_of(company_id: str, year: int, r: dict, released_value: bool | float |
              open_case: str | None = None) -> ResultView:
     return ResultView(
         company_id=company_id, year=year, state=r["state"], value=r["value"], unit=r["unit"], reason=r["reason"], way=r["way"], worked=r["worked"],
-        parts=[ShareView(**s) for s in r["parts"]] if r["parts"] else None, inputs=[InputView(**i) for i in r["inputs"]], objects=[ObjectView(**o) for o in r.get("objects", [])], printed=r["printed"],
+        parts=[ShareView(**s) for s in r["parts"]] if r["parts"] else None, inputs=[InputView(**i) for i in r["inputs"]], objects=[ObjectView(**o) for o in r.get("objects", [])],
+        tables=[LookedUpView(**t) for t in r.get("tables", [])], printed=r["printed"],
         printed_unit=r.get("printed_unit"), gap=r["gap"], case_id=case_id, open_case=open_case, released_value=released_value)
 
 

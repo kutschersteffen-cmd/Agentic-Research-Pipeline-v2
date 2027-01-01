@@ -39,6 +39,19 @@ def after_run_or_decision(run_store: RunStore, run_id: str, settings: Settings |
         queue(project_id, settings or get_settings())
 
 
+def calculations_with_table(table_id: str) -> list[str]:
+    """`Project: Calculation` for each released calculation that reads the reference table."""
+    return [f"{projects.get_project(project_id).name}: {name}" for project_id, name in store.reading(table_id)]
+
+
+def recalculate_table(table_id: str) -> None:
+    """The table has a new version: the step of every project that reads it."""
+    from arp.config import get_settings
+
+    for project_id in dict.fromkeys(project_id for project_id, _ in store.reading(table_id)):
+        queue(project_id, get_settings())
+
+
 def _json(value):
     return json.loads(json.dumps(value))
 

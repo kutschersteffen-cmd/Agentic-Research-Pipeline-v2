@@ -9,10 +9,12 @@ from dataclasses import replace
 
 from arp.checks.segments import segment_of
 from arp.core.rule_formula import (
+    NO_TABLES,
     Calculated,
     Fact,
     FormulaError,
     FormulaField,
+    FormulaTable,
     NotKnownYet,
     Read,
     Refused,
@@ -28,6 +30,7 @@ from arp.domains.argus.calculations.model import (
     Cell,
     Choice,
     Input,
+    LookedUp,
     Origin,
     OwnCase,
     Result,
@@ -37,6 +40,7 @@ from arp.domains.argus.calculations.model import (
 )
 from arp.domains.argus.calculations.objects import Reading, Resolved, is_object_row, missing_answers, resolve, row_of
 from arp.domains.argus.calculations.shares import as_text, shares_of
+from arp.domains.argus.calculations.tables import row_read
 from arp.normalise.parsing import to_number
 
 SEGMENT = "segment:"
@@ -51,8 +55,9 @@ def part_name(cell: Cell) -> str:
 class _Cells:
     """The values of one company as a formula asks for them, in base units."""
 
-    def __init__(self, cells: Iterable[Cell], fields: Iterable[FormulaField]) -> None:
+    def __init__(self, cells: Iterable[Cell], fields: Iterable[FormulaField], tables: Mapping[str, FormulaTable] = NO_TABLES) -> None:
         self.fields = {f.id: f for f in fields}
+        self.tables = tables
         self.single: dict[tuple[str, int], Cell] = {}
         self.rows: dict[tuple[str, int], list[Cell]] = defaultdict(list)
         self.objects: list[Cell] = []  # the rows of objects, the newest run first
@@ -108,10 +113,23 @@ class _Cells:
         return [r for r in rows if r.run_id == run_id]
 
     def facts(self, read: Read) -> list[Fact]:
+        if read.table:
+            return self.looked_up(read)
         f = self.fields[read.field_id]
         if not read.all_rows and (read.field_id, read.year) in self.rows:
             raise Refused(f"Several values for {f.name}.")
         return [self._fact(cell, f) for cell in self.of(read)]
+
+    def looked_up(self, read: Read) -> list[Fact]:
+        row = row_read(self.tables, read)
+        if row is None or isinstance(row.value, str):
+            return [Fact(row.value)] if row else []
+        unit, factor = in_base(self.tables[read.table].unit)
+        return [Fact(row.value * factor, unit)]
+
+    def rows_used(self, reads: Iterable[Read]) -> tuple[LookedUp, ...]:
+        found = [(self.tables[r.table], row) for r in reads if r.table and (row := row_read(self.tables, r))]
+        return tuple(LookedUp(t.name, t.version, row.key, row.value, t.unit, row.source) for t, row in found)
 
     def _fact(self, cell: Cell, f: FormulaField) -> Fact:
         if f.kind in _TYPES:
@@ -128,7 +146,7 @@ class _Cells:
 
     def inputs(self, reads: Iterable[Read], year: int, way: Resolved | None = None) -> tuple[Input, ...]:
         found = []
-        for read in reads:
+        for read in (r for r in reads if not r.table):
             one = Input(read.field_id, read.label(self.fields[read.field_id].name, year), read.year,
                         origin=self.origin.get((read.field_id, read.year), "read") if not read.all_rows else "read")
             reading = way.readings.get((read.field_id, read.year)) if way and (read.field_id, read.year) not in self.origin else None
@@ -168,7 +186,7 @@ class _Cells:
                 return _Way(self, resolved).facts(read)
             raise NotKnownYet(read)
 
-        return [(read.field_id, read.year) for read in calculate(tree, calculation.fields, probe, year).reads if is_of_object(read)]
+        return [(read.field_id, read.year) for read in calculate(tree, calculation.fields, probe, year, calculation.tables).reads if is_of_object(read)]
 
 
 class _Way:
@@ -226,7 +244,7 @@ def solve(calculation: Calculation, cells: Iterable[Cell], year: int, answers: M
     `alternatives`: the company's stored values per field and year, for the values a case picks."""
     if case and case.formula:
         calculation = replace(calculation, ways=[case.formula])
-    held = _Cells(cells, calculation.fields)
+    held = _Cells(cells, calculation.fields, calculation.tables)
     changed = held.apply(case.values, year, alternatives or {}) if case else []
     wanted = {**calculation.objects, **(objects or (case.objects if case else {}))}
     way, made, asked, read = _first_way(calculation, held, year, wanted)
@@ -240,6 +258,7 @@ def solve(calculation: Calculation, cells: Iterable[Cell], year: int, answers: M
         printed_unit=None if printed or cell is None or cell.value is None else cell.unit,
         reads=asked,
         objects=read.resolved.choices if read.resolved else (),
+        tables=held.rows_used(made.reads),
     )
     if made.refused:
         return replace(result, state="refused", reason=made.refused)
@@ -268,7 +287,7 @@ def _first_way(calculation: Calculation, held: _Cells, year: int, wanted: Mappin
     tried: list[tuple[int, Calculated, _Way]] = []
     for n, tree in enumerate(calculation.ways, 1):
         read = held.way(calculation, tree, year, wanted)
-        made = _tie_refused(calculate(tree, calculation.fields, read.facts, year), read)
+        made = _tie_refused(calculate(tree, calculation.fields, read.facts, year, calculation.tables), read)
         tried.append((n, made, read))
         if not made.missing:  # it works, or it is refused and lacks nothing: no reason to look further
             break

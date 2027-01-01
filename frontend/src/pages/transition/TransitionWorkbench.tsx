@@ -1,6 +1,7 @@
 import { Navigate } from "react-router-dom";
 import { Benchmarks } from "../../features/data_hub/definitions/benchmarks/Benchmarks";
 import { ScreenHead } from "../../components/ScreenHead";
+import { ReferenceTables } from "../../features/transition/tables/ReferenceTables";
 import { WorkbenchScreen } from "../../features/transition/workbench/WorkbenchScreen";
 import { CompanyTransition } from "./CompanyTransition";
 import { PlanAnalysis } from "./PlanAnalysis";
@@ -17,6 +18,7 @@ export function TransitionWorkbench({ params }: { params: string[] }) {
   // Frameworks and Rules & Scoring are gone: old links open the first Design Studio screen, old rule links the alert rules.
   if (screen === "frameworks" || screen === "scorecard") return <Navigate to="/transition/reference" replace />;
   if (screen === "rules") return <Navigate to="/portfolios/alerts" replace />;
+  if (screen === "tables") return <ReferenceTables params={rest} />;
   if (screen === "reference") return <ReferenceLibrary />;
   return (
     <div className="page ti-page scr-page ds-page">

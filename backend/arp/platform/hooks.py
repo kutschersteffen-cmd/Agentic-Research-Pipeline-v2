@@ -224,3 +224,37 @@ def register_read_context(fn: ReadContext) -> None:
 
 def read_context(capability: str, args: dict[str, Any], context: dict[str, Any]) -> dict[str, Any] | str | None:
     return None if _read_context is None else _read_context(capability, args, context)
+
+
+_reference_tables: Callable[[], list[Any]] | None = None
+
+
+def register_reference_tables(fn: Callable[[], list[Any]]) -> None:
+    """Register `fn() -> list[FormulaTable]`: the newest released version of every reference table."""
+    global _reference_tables
+    _reference_tables = fn
+
+
+def reference_tables() -> list[Any]:
+    return _reference_tables() if _reference_tables else []
+
+
+_table_readers: dict[str, tuple[Callable[[str], list[str]], Callable[[str], None]]] = {}
+
+
+def register_table_reader(domain: str, used_by: Callable[[str], list[str]], released: Callable[[str], None]) -> None:
+    """Register what of a domain reads reference tables: `used_by(table_id)` names its formulas, `released(table_id)` calculates them again."""
+    _table_readers[domain] = (used_by, released)
+
+
+def table_used_by(table_id: str) -> list[str]:
+    return [name for used_by, _ in _table_readers.values() for name in used_by(table_id)]
+
+
+def table_released(table_id: str) -> None:
+    """A table has a new version. Never raises: the release stands, and a result of the old version no longer counts as current."""
+    for domain, (_, released) in _table_readers.items():
+        try:
+            released(table_id)
+        except Exception:  # noqa: BLE001 - see the docstring
+            logging.getLogger(__name__).warning("%s did not follow the release of table %s", domain, table_id, exc_info=True)

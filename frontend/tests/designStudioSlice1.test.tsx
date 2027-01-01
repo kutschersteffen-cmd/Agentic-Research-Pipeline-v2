@@ -17,6 +17,7 @@ describe("Design Studio sidebar", () => {
     expect(DESIGN_STUDIO_GROUPS.map((g) => g.title)).toEqual(["Design Studio"]);
     expect(DESIGN_STUDIO_GROUPS.flatMap((g) => g.links.map((l) => l.join(" → ")))).toEqual([
       "#/transition/reference → Reference Library",
+      "#/transition/tables → Reference Tables",
       "#/transition/workbench → Schema Workbench",
       "#/transitionBarrier → Transition Barriers",
       "#/transition/plans → Plan Assessments",
@@ -46,11 +47,11 @@ describe("Design Studio workspace entry", () => {
   it("lists the slice 1 screens, row, more and purpose (AC-6)", () => {
     expect(studio.purpose).toBe("Look up standards and build the schemas ARP reads with.");
     expect(studio.screens).toEqual([
-      ["#/transition/reference", "Reference Library"], ["#/portfolios", "Portfolios"], ["#/transition/workbench", "Schema Workbench"], ["#/transition/benchmarks", "Benchmarks"],
+      ["#/transition/reference", "Reference Library"], ["#/transition/tables", "Reference Tables"], ["#/portfolios", "Portfolios"], ["#/transition/workbench", "Schema Workbench"], ["#/transition/benchmarks", "Benchmarks"],
       ["#/transition/plans", "Plan Assessments"], ["#/transitionBarrier", "Transition Barriers"],
       ["#/argus/new/transition_plan", "Transition Plans"],
     ]);
-    expect(studio.row).toEqual(studio.screens.slice(0, 6).map(([href]) => href));
+    expect(studio.row).toEqual(studio.screens.slice(0, 7).map(([href]) => href));
     expect(studio.more).toEqual(["#/argus/new/transition_plan"]);
   });
 

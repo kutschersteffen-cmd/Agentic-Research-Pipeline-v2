@@ -8,7 +8,8 @@ from functools import lru_cache
 from typing import Literal
 
 from arp.argus.ledger_grid import SETTLED, Status
-from arp.core.rule_formula import FormulaField, Read, Tree, Unit, parse_calculation, read_unit, times
+from arp.core.rule_formula import FormulaField, FormulaTable, Read, Tree, Unit, parse_calculation, read_unit, times
+from arp.domains.argus.calculations.tables import Released
 from arp.normalise.value import base_unit
 
 State = Literal["refused", "missing", "check", "waiting", "calculated"]
@@ -42,6 +43,7 @@ class Calculation:
     object_fields: Mapping[str, ObjectField] = field(default_factory=dict)  # field id -> what it is, for the fields that have one value per object
     figures: Mapping[str, str] = field(default_factory=dict)  # key of `DISTINGUISH` -> the answer to read
     objects: Mapping[str, str] = field(default_factory=dict)  # type id -> the name of the object to read
+    tables: Mapping[str, FormulaTable] = field(default_factory=Released)  # the reference tables by id
 
 
 @dataclass(frozen=True)
@@ -121,6 +123,18 @@ class ObjectChoice:
 
 
 @dataclass(frozen=True)
+class LookedUp:
+    """A row of a reference table the result was made with."""
+
+    table: str
+    version: int
+    key: str | None
+    value: float | str
+    unit: str | None
+    source: str
+
+
+@dataclass(frozen=True)
 class Result:
     """One company and year. `reason` is the text of every state but `calculated`; `way` counts from 1."""
 
@@ -137,6 +151,7 @@ class Result:
     gap: float | None = None
     reads: tuple[Read, ...] = ()  # everything the ways that were tried asked for, also what the earlier ways lacked
     objects: tuple[ObjectChoice, ...] = ()
+    tables: tuple[LookedUp, ...] = ()
 
 
 @lru_cache(maxsize=1024)  # a project has few units, and reading one costs more than calculating with it
@@ -160,4 +175,4 @@ def base_unit_of(f: FormulaField) -> Unit | None:
 
 def read_way(text: str, result: FormulaField, fields: list[FormulaField], group: Group | None = None) -> Tree:
     """The tree of one way; raises `FormulaError`. Units are compared as the values will be: MWh and GWh can be added."""
-    return parse_calculation(text, fields, result, group and group.name, base_unit_of)
+    return parse_calculation(text, fields, result, group and group.name, base_unit_of, Released())
