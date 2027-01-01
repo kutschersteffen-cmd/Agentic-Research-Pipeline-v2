@@ -203,6 +203,21 @@ describe("Settings of an extraction", () => {
     expect(patch).toHaveBeenCalledWith("f1", { settings: expect.objectContaining({ overrides: expect.objectContaining({ verifier_model: "m-v" }) }) });
   });
 
+  it("keeps a model name typed in the moment the field appears", async () => {
+    const act = setup(flow());
+    await new Promise<void>((done) => {
+      new MutationObserver((_, seen) => { // runs before the effects of the render that adds the field
+        const model = screen.queryByLabelText("Verifier model");
+        if (!model) return;
+        seen.disconnect();
+        fireEvent.change(model, { target: { value: "m-v" } });
+        fireEvent.blur(model);
+        done();
+      }).observe(document.body, { childList: true, subtree: true });
+    });
+    expect(act).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps the settings as they stand as a template and uses it", async () => {
     const create = vi.spyOn(api, "createArgusProfile").mockResolvedValue(PROFILES[0]);
     const patch = vi.spyOn(api, "patchArgusFlow").mockResolvedValue(flow());
