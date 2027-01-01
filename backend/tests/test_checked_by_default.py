@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 import pytest
 
 from arp.argus.profiles import (
@@ -18,6 +20,7 @@ from arp.argus.profiles import (
 from arp.config import Settings
 from arp.extraction.pipeline import input_settings
 from arp.extraction.steps import MODES
+from arp.platform.llm.base import LLMUsage
 
 
 def read_with(profile: ProfileSettings) -> tuple:
@@ -107,19 +110,26 @@ def _settings(tmp_path, **more) -> Settings:
                     documents_dir=tmp_path / "docs", discovery_state_dir=tmp_path / "disc", schema_registry_dir=tmp_path / "schemas", **more)
 
 
-async def test_a_run_stores_the_extractor_s_call_and_no_second_model_s(pg, recorder, run_store, tmp_path, fake_llm):  # AC-77
+async def test_a_run_stores_the_extractor_s_call_and_no_second_model_s(pg, recorder, run_store, tmp_path):  # AC-77
     from sqlalchemy import select
 
     from arp.db.session import transaction
     from arp.db.trace_models import ModelCall
     from tests.test_run_trace_pg import _answers, _run_extraction
 
-    llm = fake_llm({"ExtractionDraft": [_answers("c1")[0]]})
-    run_id = await _run_extraction(run_store, _settings(tmp_path), llm, companies=("c1",))
+    class _Reader:
+        """Quotes the document the prompt shows, as a model does."""
+
+        async def complete_structured(self, *, prompt, **_):
+            draft = _answers("c1")[0]
+            draft.values[0].citations[0].doc_id = re.search(r"doc_id=([^\s,\]]+)", prompt)[1]
+            return draft, LLMUsage(model="m")
+
+    run_id = await _run_extraction(run_store, _settings(tmp_path), _Reader(), companies=("c1",))
     with transaction() as s:
         assert [c.role for c in s.scalars(select(ModelCall).where(ModelCall.run_id == run_id))] == ["extractor"]
     (row,) = run_store.read_results(run_id)[0]["fields"]
-    assert row["value"] == 120.0 and row["grounded"]
+    assert (row["value"], row["grounded"]) == (120.0, True)
 
 
 async def test_a_resumed_run_asks_only_for_the_field_that_failed(pg, recorder, run_store, tmp_path):  # AC-81
