@@ -29,8 +29,9 @@ from arp.core import model_registry
 from arp.db.index_state import current_parser
 from arp.db.postgres_models import ChunkEmbeddingModel, DocumentChunkModel, DocumentSectionModel, SectionHitModel
 from arp.db.session import require_dsn, transaction
-from arp.retrieval import embeddings, rerank
+from arp.retrieval import embeddings, learned_ranking, rerank
 from arp.retrieval.financial_tokens import (
+    STOPWORDS,
     expand_tsquery_word,
     financial_tokenize,
     normalize_token,
@@ -60,13 +61,6 @@ FULLTEXT_WEIGHT = 0.5  # in the fusion; measured on the retrieval gold set, wher
 # For a value that is a number the words are the better half, in every reading: 218 tagged figures of nine annual reports,
 # 12 passages each: 184 found with 0.5, 195 with 2. The gold set asks for no number, so it says nothing about this weight.
 FULLTEXT_WEIGHT_NUMBER = 2.0
-# words every chunk has: they match everywhere and say nothing (the `simple` search configuration drops none)
-STOPWORDS = frozenset(re.findall(
-    r"\w+", "a an the and or of to in on at by for with from as is are was were be been being does do did has have had it its this "
-    "that these those which who whom what when where how not no than then there their they them his her he she we our us you "
-    "your i if into over under about per also can could may might will would shall should s "
-    "der die das den dem des ein eine einer einem einen und oder von zu im am auf bei für mit aus als ist sind war waren "
-    "wird werden wurde wurden hat haben es sich dass nicht kein keine welche wie auch nach über unter durch zur zum"))
 
 
 class EvidenceRequest(BaseModel):
@@ -132,12 +126,14 @@ class _Match:
     role: str
     doc_id: str = ""
     centre: int = 0  # middle of the chunk in its document
+    length: int = 0
     scores: Scores = field(default_factory=Scores)
     text: str = ""
 
 
 def _match(row, scores: Scores) -> _Match:
-    return _Match(row.chunk_id, row.section_id, row.role, row.doc_id, (row.char_start + row.char_end) // 2, scores, text=row.text)
+    return _Match(row.chunk_id, row.section_id, row.role, row.doc_id, (row.char_start + row.char_end) // 2,
+                  row.char_end - row.char_start, scores, text=row.text)
 
 
 class _Table(NamedTuple):
@@ -152,7 +148,9 @@ class _Table(NamedTuple):
     text: str
 
 
-def find_evidence(req: EvidenceRequest, settings: Settings) -> EvidencePackage:
+def find_evidence(req: EvidenceRequest, settings: Settings, number_field: learned_ranking.NumberField | None = None) -> EvidencePackage:
+    """`number_field`: the field the learned ranking orders the passages for (`rerank_model="learned"`). Without one, as for a
+    text field or a question, that choice leaves the fused order."""
     if (req.company_id is None) == (req.doc_ids is None):
         raise ValueError("EvidenceRequest needs exactly one of company_id and doc_ids")
     profile = req.profile or settings.evidence_profile
@@ -165,7 +163,10 @@ def find_evidence(req: EvidenceRequest, settings: Settings) -> EvidencePackage:
     if profile != "fulltext" and found:
         order = _vector_and_fuse(dsn, req, found, stages, fallbacks)
         if profile == "rerank" and "fuse" in stages:
-            order = _rerank(dsn, req, order, stages, fallbacks, settings)
+            if settings.rerank_model != "learned":
+                order = _rerank(dsn, req, order, stages, fallbacks, settings)
+            elif number_field:
+                order = _learned_order(number_field, found, order, settings.evidence_rerank_top, stages)
     if req.spread:
         order = _spread(order, req.context_chars // 3)
     # a quarter of the places at most: with fewer left, `_select` would drop the best passage
@@ -754,6 +755,18 @@ def _rerank(
         m.scores.rerank = scores_out.get(m.chunk_id)
     stages.append("rerank")
     return sorted(top, key=lambda m: -(m.scores.rerank if m.scores.rerank is not None else float("-inf"))) + rest
+
+
+def _learned_order(
+    field: learned_ranking.NumberField, found: list[_Match], order: list[_Match], top: int, stages: list[str],
+) -> list[_Match]:
+    """The top fused chunks in the order of the learned ranking; the rest follow in fused order. All of `found` is scored, as
+    a chunk's ranks among everything the full-text search found are part of its score."""
+    hits = [learned_ranking.Hit(m.doc_id, m.centre, m.length, m.scores.fulltext, m.scores.vector or 0.0) for m in found]
+    for m, score in zip(found, learned_ranking.scores(field, hits), strict=True):
+        m.scores.rerank = float(score)
+    stages.append("rerank")
+    return sorted(order[:top], key=lambda m: -m.scores.rerank) + order[top:]
 
 
 def _texts(dsn: str, chunk_ids: list[str]) -> dict[str, str]:

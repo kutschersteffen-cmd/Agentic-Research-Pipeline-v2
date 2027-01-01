@@ -27328,7 +27328,8 @@
        "off",
        "cross-encoder",
        "minilm-en",
-       "colbert"
+       "colbert",
+       "learned"
       ],
       "title": "Reranker",
       "type": "string"
@@ -27663,7 +27664,8 @@
          "off",
          "cross-encoder",
          "minilm-en",
-         "colbert"
+         "colbert",
+         "learned"
         ],
         "type": "string"
        },
@@ -27936,7 +27938,8 @@
          "off",
          "cross-encoder",
          "minilm-en",
-         "colbert"
+         "colbert",
+         "learned"
         ],
         "type": "string"
        },
@@ -41204,7 +41207,8 @@
          "off",
          "cross-encoder",
          "minilm-en",
-         "colbert"
+         "colbert",
+         "learned"
         ],
         "type": "string"
        },
@@ -72182,7 +72186,8 @@
          "auto",
          "cross-encoder",
          "minilm-en",
-         "colbert"
+         "colbert",
+         "learned"
         ],
         "type": "string"
        },

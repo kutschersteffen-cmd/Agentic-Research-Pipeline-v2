@@ -45,7 +45,7 @@ class StepSettings(BaseModel):
     rerank_enabled: bool | None = None
     pdf_parser: Literal["docling", "hybrid", "text"] | None = None
     evidence_profile: Literal["fulltext", "lean", "rerank"] | None = None
-    rerank_model: Literal["auto", "cross-encoder", "minilm-en", "colbert"] | None = None
+    rerank_model: Literal["auto", "cross-encoder", "minilm-en", "colbert", "learned"] | None = None
     evidence_rerank_top: int | None = Field(default=None, ge=5, le=200)
     extraction_group_size: int | None = Field(default=None, ge=0, le=20)
     checked_read_together: Literal["groups", "all", "single"] | None = None
@@ -95,7 +95,7 @@ SETTING_INFO: dict[str, dict] = {
     "rerank_enabled": {"label": "Re-rank evidence", "type": "bool", "help": "A cross-encoder re-scores the top passages before the best go to the extractor."},
     "pdf_parser": {"label": "PDF reader", "type": "choice", "help": "Docling reads layout and tables; hybrid sends only table pages to Docling; text reads each page's text layer only (fastest, no tables, no OCR)."},
     "evidence_profile": {"label": "Search", "type": "choice", "help": "Fulltext searches by words; lean adds search by meaning; rerank adds a reranker over the best passages."},
-    "rerank_model": {"label": "Reranker", "type": "choice", "help": "Which reranker the rerank search profile runs."},
+    "rerank_model": {"label": "Reranker", "type": "choice", "help": "Which reranker the rerank search profile runs. Learned orders number fields only and needs no model."},
     "evidence_rerank_top": {"label": "Passages the reranker sees", "type": "number", "min": 5, "max": 200, "step": 1, "help": "How many top passages the reranker re-scores before the best go to the extractor."},
     "extraction_group_size": {"label": "Fields per call", "type": "number", "min": 0, "max": 20, "step": 1, "help": "Extract this many non-high-risk fields in one call over their shared evidence; each is still verified on its own. 0 or 1: one call per field."},
     "checked_read_together": {"label": "Read together", "type": "choice", "help": "When the model reads what code checked, which fields share a call: the groups of the schema, as many as fit, or one call per field."},

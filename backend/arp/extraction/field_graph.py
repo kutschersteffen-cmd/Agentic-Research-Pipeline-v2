@@ -43,6 +43,7 @@ from arp.retrieval.evidence import (
 )
 from arp.retrieval.index import index_documents
 from arp.retrieval.keywords_de import with_german
+from arp.retrieval.learned_ranking import NumberField
 from arp.schemas.common import Citation, DocType, DocumentChunk, ProvenanceInfo, SourceDocument
 from arp.schemas.datapoints import ExtractedField, FieldDataType, FieldDefinition, ValueState
 from arp.schemas.review import ReasonCode
@@ -176,18 +177,20 @@ def field_evidence(
     doc_ids = [d.doc_id for d in routed]
     versions = {d.doc_id: d.parser_version or "none" for d in routed}  # how index_documents keys a document without one
     profile = "rerank" if settings.rerank_enabled and settings.evidence_profile == "lean" else None  # Max mode reranks
+    is_number = field.data_type in _NUMERIC_FIELD_TYPES
+    by_id = {d.doc_id: d for d in routed}
     package = find_evidence(EvidenceRequest(
         doc_ids=doc_ids, parser_versions=versions, query=f"{field.name} {field.description}",
         queries=list(field.search_queries), esrs_refs=list(field.esrs_refs),
         keywords=with_german(field.seed_keywords), exclude=field.exclusion_keywords,
         field_id=field.field_id, k=settings.evidence_max_chunks, spread=True, profile=profile,
-        tables=TABLE_PLACES if field.data_type in _NUMERIC_FIELD_TYPES else 0, best_first=best_first), settings)
+        tables=TABLE_PLACES if is_number else 0, best_first=best_first), settings,
+        NumberField(field.name, field.description, field.seed_keywords, by_id) if is_number else None)
     passages = package.passages
     if not passages and field.high_risk and doc_ids:  # a field that must be read gets the documents' first chunks
         passages = first_passages(versions, settings.evidence_max_chunks, settings, field.exclusion_keywords)
         if on_unranked_fallback:
             on_unranked_fallback()
-    by_id = {d.doc_id: d for d in routed}
     if explain is not None:
         _explain_package(explain, package, passages, by_id)
     return [_prompt_chunk(p, by_id[p.doc_id]) for p in passages]
