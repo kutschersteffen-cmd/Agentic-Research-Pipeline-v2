@@ -37,7 +37,7 @@ def own(schema_id="sch_my_own", **first):
 
 def test_ac1_an_empty_register_gives_the_kinds_in_their_groups_without_numbers(registry):
     rows = cards(registry)
-    assert [c["group"] for c in rows] == ["standard"] * 17 + ["domain"] * 8 + ["research"] * 4 + ["rulebook"] * 2
+    assert [c["group"] for c in rows] == ["standard"] * 18 + ["domain"] * 8 + ["research"] * 4 + ["rulebook"] * 2
     assert all(c[key] is None for c in rows for key in COUNTS)
     assert card(registry, "sch_risk_factors_v1")["name"] == "Risk factors"
     assert card(registry, "theme_activity_values")["schema_id"] is None
@@ -80,4 +80,4 @@ def test_ac6_a_schema_made_from_a_theme_stands_with_the_rule_book(registry):
 def test_the_endpoint_answers_the_cards(registry):
     registry.save(own())
     rows = TestClient(app).get("/api/extraction/schema-cards").json()
-    assert len(rows) == 32 and rows[-1]["id"] == "sch_my_own"
+    assert len(rows) == 33 and rows[-1]["id"] == "sch_my_own"

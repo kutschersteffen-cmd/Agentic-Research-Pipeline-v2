@@ -62,9 +62,9 @@ def test_the_preset_is_served_with_its_object_types_fields_and_rules(tmp_path): 
     assert {r["kind"] for r in rules} == {"formula"}
 
 
-def test_the_preset_list_ends_with_the_general_and_the_sector_preset():  # AC-2
+def test_the_preset_list_holds_the_sector_preset_after_the_general_one():  # AC-2
     ids = [line.split("\t")[0] for line in CliRunner().invoke(extract_app, ["presets", "list"]).output.splitlines()]
-    assert ids == list(PRESETS) and ids[ids.index("sch_facts_esg_general") + 1] == "sch_facts_esg_sector" and ids[-1] == "sch_facts_esg_sector"
+    assert ids == list(PRESETS) and ids[ids.index("sch_facts_esg_general") + 1] == "sch_facts_esg_sector" and ids[-1] == "sch_transition"
 
 
 def test_the_preset_is_installed_and_released(pg, tmp_path):  # AC-3

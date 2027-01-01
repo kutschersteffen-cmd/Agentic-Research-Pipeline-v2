@@ -139,5 +139,46 @@
   "green_opex_share_pct": [
    "ratio_of"
   ]
+ },
+ "sch_transition": {
+  "green_revenue_total": [
+   "part_of"
+  ],
+  "green_revenue_share_pct": [
+   "ratio_of"
+  ],
+  "green_capex_total": [
+   "part_of"
+  ],
+  "green_capex_share_pct": [
+   "ratio_of"
+  ],
+  "green_opex_total": [
+   "part_of"
+  ],
+  "green_opex_share_pct": [
+   "ratio_of"
+  ],
+  "tr_green_capex_planned": [
+   "part_of"
+  ],
+  "tr_green_capex_share_planned": [
+   "ratio_of"
+  ],
+  "tr_green_rnd": [
+   "part_of"
+  ],
+  "tr_green_rnd_share": [
+   "ratio_of"
+  ],
+  "cg_base_year": [
+   "rule:tpl_cg_base_year_1"
+  ],
+  "cg_set_year": [
+   "rule:tpl_cg_set_year_1"
+  ],
+  "act_capex_approved": [
+   "rule:tpl_act_capex_approved_1"
+  ]
  }
 }

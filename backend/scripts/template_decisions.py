@@ -21,10 +21,13 @@ KINDS: dict[str, str] = {
         fp_safeguard_limit_years fp_metric_weight_pct fp_metric_multiplier_min fp_metric_multiplier_max ta_action_year ta_action_ghg_saving
         ta_action_capex_needed ta_action_capex_allocated ta_assumed_carbon_price ta_assumed_h2_cost gbf_avoided_co2 gbf_capacity gbf_generation
         gbf_energy_savings lv_abatement_t lv_target_share_pct cr_amount cr_amount_low cr_amount_high ec_amount ns_amount au_amount fe_share_pct
-        sk_steel_hydrogen_capacity_t cm_dcf_cutoff_year sk_food_deforestation_cutoff_year sk_fin_sector_targets""", "either"),
+        sk_steel_hydrogen_capacity_t cm_dcf_cutoff_year sk_food_deforestation_cutoff_year sk_fin_sector_targets
+        act_year act_saving act_capex_needed act_capex_approved""", "either"),
     "hc_guidance": "target",
     **_each("fp_exec_planned_base_salary fp_exec_planned_target_total fp_exec_planned_short_term fp_exec_planned_long_term", "target"),
-    "ta_target_base_emissions": "base_year",
+    **_each("ta_target_base_emissions cg_base_emissions", "base_year"),
+    **_each("cg_reduction_pct po_share_pct po_year", "target"),
+    "cg_set_year": "actual",
     "tp_year": "actual", "fo_growth": "actual",
 }
 
@@ -34,9 +37,14 @@ _YEAR_OF_ANOTHER_TARGET = "The base year of another target. The year in which th
 NOT_COUNTED: dict[str, str] = {
     **_each("fc_target_base_year ct_base_year na_target_base_year nx_base_year ta_target_base_year tn_near_base_year", _YEAR_OF_ANOTHER_TARGET),
     "ct_achieved_base_year": "The base year of another target.",
+    "cg_base_year": "The year in which the target is to be reached.",
+    "cg_target_year": "The target year of another target.",
+    "cg_set_year": "A year in which the target is to be reached.",
+    **_each("cg_reduction_pct cg_base_emissions", "A figure of another target. The emissions of the latest year."),
     "ta_target_base_emissions": "The emissions of the latest year. The base-year emissions of a target with other scopes.",
-    **_each("ta_action_year ta_action_ghg_saving ta_action_capex_needed ta_action_capex_allocated", "A figure for the whole plan or for another action."),
-    **_each("ta_phaseout_year ta_phaseout_share_pct", "A figure for another activity. A cut in emissions."),
+    **_each("ta_action_year ta_action_ghg_saving ta_action_capex_needed ta_action_capex_allocated act_year act_saving act_capex_needed act_capex_approved",
+            "A figure for the whole plan or for another action."),
+    **_each("ta_phaseout_year ta_phaseout_share_pct po_year po_share_pct", "A figure for another activity. A cut in emissions."),
     **_each("ta_assumed_carbon_price ta_assumed_h2_cost", "A market price or a cost of the year, such as the average price of emission allowances."),
     "sk_steel_hydrogen_capacity_t": _NO_SITE,
     "sk_food_deforestation_cutoff_year": "The year of publication.",
@@ -70,7 +78,7 @@ NOT_COUNTED: dict[str, str] = {
     **_each("fp_exec_ownership_required fp_safeguard_limit_multiple", "A figure for non-executive directors."),
     **_each("fp_gov_pay_ratio fp_gov_median_pay fp_gov_vote_support_pct", "A figure of another year."),
     "fp_gov_vote_year": "The year the vote was about, when it differs.",
-    **_each("ta_operates_eu ta_operates_us ta_operates_cn tc_new_unabated_coal tc_new_blast_furnace tc_new_oil_gas_project",
+    **_each("ta_operates_eu ta_operates_us ta_operates_cn tc_new_unabated_coal tc_new_blast_furnace tc_new_oil_gas_project tr_new_oil_gas",
             "A statement about a supplier, a customer or a company outside the group."),
     **_each("gbf_pillar_use gbf_pillar_selection gbf_pillar_management", "A statement about the framework of another issuer."),
 }
@@ -105,6 +113,10 @@ KEYS: dict[str, dict] = {
     "gbf_taxonomy_aligned_share": {"measured_against": "the green bond proceeds or the green portfolio, as printed"},
     "wn_loss_pct": {"measured_against": "the water put into the network"},
     "fo_growth": {"measured_against": None},
+    "cg_reduction_pct": {"measured_against": "the base-year emissions of the target"},
+    "po_share_pct": {"measured_against": "the whole activity (capacity, production or revenue, as printed)"},
+    "tr_green_capex_share_planned": {"measured_against": "total planned capex"},
+    "tr_green_rnd_share": {"measured_against": "total R&D"},
     "ga_share_pct": {"measured_against": "the group total of the same measure"},
 }
 
@@ -116,6 +128,7 @@ _ONE_TARGET = ("Year, base year, reduction and scopes belong to one and the same
                "another table, when the report ties them to it. Leave a figure empty rather than take it from another target.")
 _FINANCED = "If the report gives only one figure for bonds and loans together, or only for the whole projects, leave it empty."
 _AS_PRINTED = "Copy the number exactly as printed and put the scale word, such as million, only into the unit."
+_ISO = "Never convert currencies: give the unit as the ISO 4217 code with the scale word separate, for example 'EUR million'."
 _MONEY_ONLY = "Only a printed amount of money counts. A share, or a sentence that the company is not active there, is not an amount."
 _BOND_PART = ("Only the part paid for with the bonds. Where a table shows both the eligible portfolio and the allocation, take the allocation. If the report "
               "shows only loans and bonds together, leave it empty.")
@@ -157,6 +170,9 @@ SAYS: dict[str, str] = {
     "seg_revenue_internal": "The consolidation or elimination column is not a segment; it belongs to the consolidation amount.",
     "seg_revenue_external": ("Revenue from customers outside the group. Where the report prints one revenue line per segment and the segments add up to group "
                              "revenue, that line is it. Leave it empty only when the printed figure includes sales to other segments."),
+    "tr_green_capex_planned": f"Report each later year with a printed plan, with that year as the period. {_ISO}",
+    "tr_green_capex_share_planned": "Report each later year with a printed plan, with that year as the period.",
+    "tr_green_rnd": f"Spending of this one year, not an average or a sum over several years. {_ISO}",
     "tc_lowcarbon_rnd": "Spending of this one year, not an average or a sum over several years.",
     "tc_lowcarbon_capex_planned": "Low-carbon capex only, not the whole investment budget.",
     "tn_capex_transition_planned": "If the amount covers several years, keep it whole and quote the first and the last year.",
@@ -223,6 +239,10 @@ YEAR_FIELDS = set(["tp_h_target_year", "ta_action_year", "ta_target_year", "ta_t
 CHECKS: dict[str, dict] = {
     "tc_lowcarbon_capex_share_pct": {"ratio_of": ["tc_lowcarbon_capex", "tc_capex_total"]},
     "tc_lowcarbon_capex_share_pct_planned": {"ratio_of": ["tc_lowcarbon_capex_planned", "tc_capex_total_planned"]},
+    "tr_green_capex_planned": {"part_of": "tc_capex_total_planned"},
+    "tr_green_capex_share_planned": {"ratio_of": ["tr_green_capex_planned", "tc_capex_total_planned"]},
+    "tr_green_rnd": {"part_of": "tc_rnd_total"},
+    "tr_green_rnd_share": {"ratio_of": ["tr_green_rnd", "tc_rnd_total"]},
     "sk_cement_clinker_t": {"le_of": ["sk_cement_cementitious_t"]},
     "seg_revenue_external": {"le_of": ["seg_revenue_group"]},
     "act_revenue_high": {"le_of": ["seg_revenue_group"]},
@@ -254,6 +274,7 @@ def _order(earlier: str, later: str) -> tuple:
 FORMULAS: list[tuple] = [
     _order("fc_target_base_year", "fc_target_year"), _order("tn_near_base_year", "tn_near_target_year"), _order("na_target_base_year", "na_target_year"),
     _order("ta_target_base_year", "ta_target_year"), _order("ta_target_set_year", "ta_target_year"),
+    _order("cg_base_year", "cg_target_year"), _order("cg_set_year", "cg_target_year"), _less("act_capex_approved", "act_capex_needed", "1.05 * "),
     _less("act_revenue_low", "act_revenue_high"), _less("fc_clinker_t", "fc_cementitious_t", "1.05 * "), _less("fp_exec_base_salary", "fp_exec_total_pay"),
     _less("fp_component_payout_pct_of_target", "fp_component_cap_pct_of_target"), _less("fp_metric_multiplier_min", "fp_metric_multiplier_max"),
     _less("fp_component_performance_years", "fp_component_vesting_years"),

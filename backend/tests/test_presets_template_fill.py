@@ -176,6 +176,6 @@ NOTHING_TO_TELL_APART = {
 def test_ac71_an_entry_with_a_plan_or_a_fact_says_which_one_it_is():
     fields = [f for _, f in _fields()]
     stated = {f.group for f in fields if f.field_id in ("ta_action_status", "fc_project_status", "lv_status", "ec_state", "ts_status", "ns_status", "au_amount_state", "cu_status",
-                                                           "fp_component_state", "fp_metric_state")}
+                                                           "fp_component_state", "fp_metric_state", "act_status")}
     silent = {f.field_id for f in fields if f.value_kind == "either" and "timing" not in f.distinguish and f.group not in stated}
     assert silent == NOTHING_TO_TELL_APART

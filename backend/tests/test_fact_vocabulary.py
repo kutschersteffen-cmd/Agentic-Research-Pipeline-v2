@@ -42,7 +42,7 @@ def test_the_presets_have_the_object_types_of_the_spec():  # AC-49, AC-50
     assert [t.type_id for t in CEMENT.object_types] == ["emissions", "target", "production", "project"]
     assert [t.type_id for t in PAY.object_types] == ["pay_component", "pay_metric", "executive", "pay_safeguard", "pay_governance"]
     assert (len(CEMENT.fields), len(PAY.fields)) == (20, 91)
-    assert list(PRESETS)[-5:] == ["sch_facts_cement", "sch_facts_pay", "sch_facts_green_bonds", "sch_facts_esg_general", "sch_facts_esg_sector"]
+    assert list(PRESETS)[-6:] == ["sch_facts_cement", "sch_facts_pay", "sch_facts_green_bonds", "sch_facts_esg_general", "sch_facts_esg_sector", "sch_transition"]
 
 
 @pytest.mark.parametrize("field", [*CEMENT.fields, *PAY.fields], ids=lambda f: f.field_id)
