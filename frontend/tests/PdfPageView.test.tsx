@@ -120,6 +120,17 @@ describe("PdfPageView", () => {
     await waitFor(() => expect(onZoom).toHaveBeenCalledWith(200)); // 0.6 of the page's width over a line of 0.3
   });
 
+  it("scrolls to the number, not to the first line of a long quote", async () => {
+    const at = (t: number) => ({ l: 0.1, t, r: 0.5, b: t + 0.02 });
+    vi.spyOn(api, "documentPageBoxes").mockImplementation(async (_url, _page, text) => ({ boxes: text === "32,494" ? [at(0.8)] : [at(0.1), at(0.8)] }));
+    render(<PdfPageView rawUrl={RAW} page={2} pages={3} onPage={() => {}} zoom={100} onZoom={() => {}} mark="Statements of earnings Net sales 32,494" value="32,494" />);
+    await within(viewer()).findAllByRole("img", { name: "Page 2" });
+    const pane = viewer().querySelector<HTMLElement>(".pdf-view-page")!;
+    Object.defineProperties(pane, { scrollHeight: { value: 1000 }, clientHeight: { value: 200 } });
+    fireEvent.load(viewer().querySelector(".source-page-img")!);
+    await waitFor(() => expect(pane.scrollTop).toBe(700));
+  });
+
   it("says so when the text is not on the page image", async () => {
     vi.spyOn(api, "documentPageBoxes").mockResolvedValue({ boxes: [] });
     render(<Held mark="nowhere" />);

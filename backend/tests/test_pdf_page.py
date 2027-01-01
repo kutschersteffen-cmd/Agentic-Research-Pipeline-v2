@@ -48,6 +48,30 @@ def test_no_match_or_no_page_gives_no_boxes(docs_dir):
     assert find_boxes(_pdf(docs_dir), 9, "Spills") == []
 
 
+def _drawn(tmp_path, *texts: tuple[float, float, str]) -> str:
+    c = canvas.Canvas(str(tmp_path / "drawn.pdf"))
+    for x, y, text in texts:
+        c.drawString(x, y, text)
+    c.save()
+    return str(tmp_path / "drawn.pdf")
+
+
+def test_text_stored_letter_by_letter_gets_one_box_per_line(tmp_path):
+    """Nucor's 10-K: a box per letter used up the limit on the heading, and the number below stayed unmarked."""
+    rows = [(720, "CONSOLIDATED STATEMENTS OF EARNINGS"), (700, "Net sales 32,494")]
+    pdf = _drawn(tmp_path, *[(72 + 12 * i, y, letter) for y, row in rows for i, letter in enumerate(row) if letter != " "])
+    heading, sales = find_boxes(pdf, 1, "CONSOLIDATED STATEMENTS OF EARNINGS Net sales 32,494")
+    assert heading["b"] <= sales["t"]
+    assert sales["l"] < 0.13 and sales["r"] > 0.42  # from "Net" at x=72pt to the last digit at x=252pt of 595
+
+
+@pytest.mark.parametrize("quote", ["E.ON\u2019s goal is a 50-percent reduction", "| E.ON's goal is | a 50 percent | reduction |"])
+def test_quote_marks_hyphens_and_table_bars_do_not_hide_the_text(tmp_path, quote):
+    pdf = _drawn(tmp_path, (72, 720, "Our plan. E.ON's goal is a 50 percent reduction."))
+    [box] = find_boxes(pdf, 1, quote)
+    assert box["l"] > 0.15  # starts at "E.ON", not at "Our plan"
+
+
 def test_page_endpoints(docs_dir):
     settings = Settings(documents_dir=docs_dir)
     t = DocType.SUSTAINABILITY_REPORT
