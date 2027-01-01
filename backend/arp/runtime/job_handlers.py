@@ -5,6 +5,7 @@ slice 2). Each rebuilds what the closure captured from its params, the stored ru
 from __future__ import annotations
 
 import asyncio
+import contextvars
 import logging
 import threading
 from collections.abc import Awaitable, Callable
@@ -377,7 +378,8 @@ barrier_derivation = handler(_barrier_derivation)
 
 async def _in_daemon_thread(fn, /, *args, **kwargs):
     """`fn(*args, **kwargs)` on a thread of its own and its result awaited. Not `asyncio.to_thread`: that thread belongs to
-    the loop's shared executor, which a long plan would hold and which keeps the process alive after SIGTERM until it ends."""
+    the loop's shared executor, which a long plan would hold and which keeps the process alive after SIGTERM until it ends.
+    The thread gets a copy of the job's context, so what it does still counts for the job and its person."""
     loop = asyncio.get_running_loop()
     done = loop.create_future()
 
@@ -393,7 +395,7 @@ async def _in_daemon_thread(fn, /, *args, **kwargs):
         with suppress(RuntimeError):  # the loop is closed: nobody waits for this any more
             loop.call_soon_threadsafe(settle, result, error)
 
-    threading.Thread(target=go, name="plan-run", daemon=True).start()
+    threading.Thread(target=contextvars.copy_context().run, args=(go,), name="plan-run", daemon=True).start()
     return await done
 
 

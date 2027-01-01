@@ -127,7 +127,7 @@ def test_the_jobs_table_has_the_spec_columns(pg):  # AC-1
             "SELECT column_name, data_type FROM information_schema.columns WHERE table_name = 'jobs'"))}
     assert columns == {
         "id": "bigint", "kind": "text", "params": "jsonb", "run_id": "text", "status": "text", "batch_id": "text",
-        "batch_index": "integer", "attempts": "integer", "max_attempts": "integer", "lease_owner": "text",
+        "batch_index": "integer", "attempts": "integer", "max_attempts": "integer", "asked_by": "text", "lease_owner": "text",
         "lease_expires_at": "timestamp with time zone", "heartbeat_at": "timestamp with time zone", "error": "text",
         "created_at": "timestamp with time zone", "started_at": "timestamp with time zone", "finished_at": "timestamp with time zone",
     }

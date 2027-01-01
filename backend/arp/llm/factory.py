@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 
 from arp.config import Settings
 from arp.core.errors import NotConfigured
+from arp.platform.call_log import logged
 from arp.platform.llm.base import LLMClient
 
 if TYPE_CHECKING:  # the client modules import google.genai and anthropic (about 2 s): loaded when a client is built, not at start-up
@@ -31,6 +32,15 @@ def build_llm_client(
     settings: Settings, *, model: str | None = None, cache_refresh: bool | None = None, verifier: bool = False,
     thinking_level: str | None = None,
 ) -> LLMClient:
+    """The client for `model` (default: `llm_model`). Each of its calls is stored in `model_calls`."""
+    model = model or settings.llm_model
+    client = _new_client(settings, model=model, cache_refresh=cache_refresh, verifier=verifier, thinking_level=thinking_level)
+    return logged(client, model)
+
+
+def _new_client(
+    settings: Settings, *, model: str, cache_refresh: bool | None, verifier: bool, thinking_level: str | None,
+) -> LLMClient:
     if settings.standins_dir is not None:
         from arp.standins import StandInLLMClient
 
@@ -40,7 +50,6 @@ def build_llm_client(
     from arp.llm.gemini_client import GeminiClient
     from arp.llm.langchain_client import LangChainAnthropicClient
 
-    model = model or settings.llm_model
     refresh = settings.llm_cache_refresh if cache_refresh is None else cache_refresh
     effective_thinking = thinking_level if thinking_level is not None else (None if verifier else settings.gemini_thinking_level)
     vertex = dict(vertex_project=settings.gcp_project, vertex_location=settings.gcp_location) if settings.gemini_use_vertex else {}
