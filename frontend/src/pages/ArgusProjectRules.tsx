@@ -196,6 +196,7 @@ function useReleased() {
 
 export function ReleasedSelect({ pick, onPick, disabled }: { pick: string; onPick: (v: string) => void; disabled: boolean }) {
   const { list, released } = useReleased();
+  const about = released.find((s) => `${s.schema_id}@${s.version}` === pick)?.description;
   return (
     <>
       <label className="field-label">
@@ -207,6 +208,7 @@ export function ReleasedSelect({ pick, onPick, disabled }: { pick: string; onPic
       </label>
       {list.isError && <LoadError what="The schemas" error={list.error} />}
       {list.isSuccess && released.length === 0 && <p className="muted">There is no released schema to copy yet.</p>}
+      {about && <p className="muted aprj-about">{about}</p>}
     </>
   );
 }

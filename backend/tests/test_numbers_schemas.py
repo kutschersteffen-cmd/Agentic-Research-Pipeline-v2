@@ -24,7 +24,7 @@ SPEC_TRANSITION_IDS = [
     'tn_near_coverage_pct', 'tn_near_base_emissions', 'tn_near_current_emissions', 'tn_near_annual_rate_pct',
     'tn_near_actual_rate_pct', 'tn_near_path_gap_pct', 'tn_netzero_year', 'tn_levers_reduction',
     'tn_capex_transition_planned', 'tn_capex_transition_invested', 'tn_capex_total', 'tn_capex_share_pct', 'tn_offsets_used',
-    'tn_removals', 'tn_pay_climate_weight_pct', 'tn_assurance', 'tn_framework_aligned', 'tp_h_scope1_emissions',
+    'tn_removals', 'tn_assurance', 'tn_framework_aligned', 'tp_h_scope1_emissions',
     'tp_h_scope2_emissions', 'tp_h_scope3_emissions', 'tn_netzero_target', 'tn_interim_target', 'tn_scope12_disclosed',
     'tn_scope3_disclosed',
 ]
@@ -62,7 +62,7 @@ def test_ac59_the_presets_list_their_fields_in_order():  # AC-59
         body = client.get(f"/api/extraction/presets/{preset_id}")
         assert body.status_code == 200, body.text
         assert [f["field_id"] for f in body.json()["fields"]] == spec_ids
-    assert (len(SPEC_TRANSITION_IDS), len(SPEC_NATURE_IDS)) == (29, 30)
+    assert (len(SPEC_TRANSITION_IDS), len(SPEC_NATURE_IDS)) == (28, 30)
 
 
 def test_a_target_field_says_which_target_it_is_about():

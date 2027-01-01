@@ -14,11 +14,16 @@ KINDS: dict[str, str] = {
     **_each("""fc_project_capex fc_project_abatement_t fc_project_start_year ts_start ts_end ts_amount ts_amount_low ts_amount_high iv_from
         xs_from_year vs_combustion_end_year cu_start_year cu_rate_pct cu_capacity nt_amount sc_temperature sc_horizon mt_flaring_end_year
         fp_component_cap_pct_of_target fp_component_target_pct_of_base fp_component_performance_years fp_component_vesting_years
+        fp_component_max_pct_of_base fp_component_deferred_pct fp_component_holding_years fp_component_esg_weight_pct fp_metric_group_weight_pct
+        fp_metric_weight_in_group_pct fp_metric_group_measures fp_metric_threshold_value fp_metric_target_value fp_metric_maximum_value
+        fp_metric_goal_year fp_exec_target_total fp_exec_target_short_term fp_exec_target_long_term fp_exec_target_short_term_share_pct
+        fp_exec_target_long_term_share_pct fp_exec_maximum_total fp_exec_ownership_required fp_component_terms_year fp_safeguard_limit_multiple
         fp_safeguard_limit_years fp_metric_weight_pct fp_metric_multiplier_min fp_metric_multiplier_max ta_action_year ta_action_ghg_saving
         ta_action_capex_needed ta_action_capex_allocated ta_assumed_carbon_price ta_assumed_h2_cost gbf_avoided_co2 gbf_capacity gbf_generation
         gbf_energy_savings lv_abatement_t lv_target_share_pct cr_amount cr_amount_low cr_amount_high ec_amount ns_amount au_amount fe_share_pct
-        pt_short_term_share_pct pt_long_term_share_pct sk_steel_hydrogen_capacity_t cm_dcf_cutoff_year sk_food_deforestation_cutoff_year sk_fin_sector_targets""", "either"),
+        sk_steel_hydrogen_capacity_t cm_dcf_cutoff_year sk_food_deforestation_cutoff_year sk_fin_sector_targets""", "either"),
     "hc_guidance": "target",
+    **_each("fp_exec_planned_base_salary fp_exec_planned_target_total fp_exec_planned_short_term fp_exec_planned_long_term", "target"),
     "ta_target_base_emissions": "base_year",
     "tp_year": "actual", "fo_growth": "actual",
 }
@@ -50,8 +55,21 @@ NOT_COUNTED: dict[str, str] = {
     **_each("ct_current_year nx_current_year", "The year in which the target is to be reached."),
     "ec_year": "The year of the report, when the amount belongs to another year.",
     **_each("na_sensitive_distance_km tn_near_coverage_pct", _NO_SITE),
-    **_each("pp_goal_year pp_target_value", "A goal of another year or another measure."),
-    **_each("pt_target_total pt_target_short_term pt_target_long_term", "The maximum award."),
+    **_each("fp_component_max_pct_of_base fp_component_deferred_pct fp_component_holding_years fp_component_esg_weight_pct fp_component_terms_year", "A term of another pay component."),
+    **_each("""fp_metric_group_weight_pct fp_metric_weight_in_group_pct fp_metric_group_measures fp_metric_threshold_value fp_metric_target_value
+        fp_metric_maximum_value fp_metric_result_value fp_metric_result_before_adjustment fp_metric_multiplier_applied
+        fp_metric_achievement_pct fp_metric_goal_year""",
+            "A figure of another measure, another plan or another tranche."),
+    **_each("""fp_exec_long_term_granted fp_exec_long_term_realised fp_exec_total_pay fp_exec_base_salary fp_exec_benefits fp_exec_pension fp_exec_fixed_total fp_exec_short_term fp_exec_long_term
+        fp_exec_share_awards fp_exec_option_awards fp_exec_one_off fp_exec_variable_total fp_exec_actually_paid fp_exec_severance""",
+            "A figure of another person or another year. A share of total pay in percent."),
+    **_each("""fp_exec_target_total fp_exec_target_short_term fp_exec_target_long_term fp_exec_maximum_total fp_exec_planned_base_salary
+        fp_exec_planned_target_total fp_exec_planned_short_term fp_exec_planned_long_term""", "A figure of another person or another year."),
+    **_each("""fp_exec_climate_share_total_pct fp_exec_climate_share_variable_pct fp_exec_esg_share_variable_pct fp_exec_target_short_term_share_pct
+        fp_exec_target_long_term_share_pct""", "A figure of another year."),
+    **_each("fp_exec_ownership_required fp_safeguard_limit_multiple", "A figure for non-executive directors."),
+    **_each("fp_gov_pay_ratio fp_gov_median_pay fp_gov_vote_support_pct", "A figure of another year."),
+    "fp_gov_vote_year": "The year the vote was about, when it differs.",
     **_each("ta_operates_eu ta_operates_us ta_operates_cn tc_new_unabated_coal tc_new_blast_furnace tc_new_oil_gas_project",
             "A statement about a supplier, a customer or a company outside the group."),
     **_each("gbf_pillar_use gbf_pillar_selection gbf_pillar_management", "A statement about the framework of another issuer."),
@@ -70,6 +88,15 @@ KEYS: dict[str, dict] = {
     **_each("ta_phaseout_year ta_phaseout_share_pct", _PHASED),
     **_each("ta_assumed_carbon_price ta_assumed_h2_cost", {"whose": "either"}),
     "seg_revenue_other": {"whose": "part", "part": "consolidation, elimination and other", "part_words": ["consolidation", "elimination", "other", "reconciliation"]},
+    **_each("fp_component_max_pct_of_base", {"measured_against": "base salary"}),
+    "fp_component_deferred_pct": {"measured_against": "the award for the year"},
+    **_each("fp_component_esg_weight_pct fp_metric_weight_pct fp_metric_group_weight_pct", {"measured_against": "all measures of the pay plan"}),
+    "fp_metric_weight_in_group_pct": {"measured_against": "the group of measures it belongs to"},
+    "fp_metric_achievement_pct": {"measured_against": "the payout at target"},
+    **_each("fp_exec_target_short_term_share_pct fp_exec_target_long_term_share_pct", {"measured_against": "target pay"}),
+    "fp_exec_climate_share_total_pct": {"measured_against": "total pay, base salary included"},
+    **_each("fp_exec_climate_share_variable_pct fp_exec_esg_share_variable_pct", {"measured_against": "variable pay"}),
+    "fp_gov_vote_support_pct": {"measured_against": "the votes cast"},
     "gbf_data_coverage": {"measured_against": "the whole financed portfolio"},
     "sk_fin_coverage_pct": {"measured_against": "the whole loan and investment portfolio"},
     "ml_share_pct": {"measured_against": "the land the report states the share for (managed or sourced from)"},
@@ -134,7 +161,6 @@ SAYS: dict[str, str] = {
     "tn_levers_reduction": "Only when the sum is for the scopes of the near-term target; quote the words that show which scopes it covers.",
     "tn_removals": "Removals take CO2 out of the air. Capturing the CO2 of the company's own plants is a reduction, not a removal.",
     "tn_assurance": "What counts is whether the emissions figures are part of the assured report.",
-    "tn_pay_climate_weight_pct": "A weight shared with other topics is not this figure.",
     **_each("tp_h_target_pct tp_h_target_year", "Year and percentage come from the same target. If two absolute targets have the same year, take the one for Scope 1 and 2."),
     **_each("tp_h_scope1_intensity tp_h_scope2_intensity tp_h_scope3_intensity", "A printed intensity only; never divide emissions by revenue or output yourself."),
     **_each("ta_target_pct ta_target_year ta_target_base_year ta_target_scope", _ONE_TARGET),
@@ -240,8 +266,6 @@ FORMULAS: list[tuple] = [
     ("gbf_unallocated", "about([gbf_allocated] + [gbf_unallocated], [gbf_net_proceeds], 3 %)", None,
      {"gbf_allocated": 80, "gbf_unallocated": 20, "gbf_net_proceeds": 100}, {"gbf_allocated": 80, "gbf_unallocated": 60, "gbf_net_proceeds": 100}),
     ("pg_generation", "[pg_generation] / [pg_capacity] <= 2 * 8784", None, {"pg_generation": 5000, "pg_capacity": 1}, {"pg_generation": 5000000, "pg_capacity": 1}),
-    ("pt_short_term_share_pct", "[pt_short_term_share_pct] + [pt_long_term_share_pct] <= 100", None,
-     {"pt_short_term_share_pct": 30, "pt_long_term_share_pct": 50}, {"pt_short_term_share_pct": 60, "pt_long_term_share_pct": 50}),
     ("tn_near_base_year", "found([tn_near_target_year])", None, {"tn_near_target_year": 2030}, {}),
     ("sk_power_cap_other", "about([sk_power_cap_total], sum_found([sk_power_cap_coal], [sk_power_cap_gas], [sk_power_cap_nuclear], [sk_power_cap_renewable], "
      "[sk_power_cap_other]), 3 %)", "found([sk_power_cap_renewable]) and found([sk_power_cap_gas]) and found([sk_power_cap_coal])",
