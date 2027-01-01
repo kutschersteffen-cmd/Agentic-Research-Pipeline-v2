@@ -190,7 +190,15 @@ describe("the driver page (AC-31, AC-32, AC-32b, AC-32c, AC-33)", () => {
   it("shows the source quote, the links with their evidence, and the impact", async () => {
     renderIn(<DriverPage driverId="drv_cbam" />);
     const links = (await screen.findByRole("heading", { name: "Which activities it moves" })).closest("section")!;
-    expect(screen.getAllByText("The levy applies from 2026.", { exact: false })).toHaveLength(3); // the source, then the evidence of each link
+    expect(screen.getAllByText("The levy applies from 2026.", { exact: false })).toHaveLength(1); // the source of the driver
+    const why = within(links).getAllByText("Reason and source")[0].closest("details")!;
+    why.open = true;
+    fireEvent(why, new Event("toggle"));
+    expect(await within(links).findByRole("button", { name: "Original" })).toBeTruthy();
+    fireEvent.click(within(links).getByRole("button", { name: "Passage" }));
+    expect(within(links).getByText("“The levy applies from 2026.”")).toBeTruthy();
+    why.open = false;
+    fireEvent(why, new Event("toggle"));
     expect(within(links).getAllByRole("link", { name: "Steel input" })[0].getAttribute("href")).toBe("#/rdLab/activities/T/1");
     expect(rowsOf(within(links).getByRole("table")).map((r) => [r[0].split("Reason and source")[0], ...r.slice(1, 4), r[4]?.replace(/ApproveReject/, "")])).toEqual([
       ["Steel input Material\u2003T", "Negative", "Cost", "Strong", "Approved"],

@@ -113,8 +113,8 @@ describe("Evidence & Action-Barriers, as tabs of the company page", () => {
     const panel = await screen.findByRole("complementary", { name: "Context" });
     expect(within(panel).getByText("We aim to reach net zero by 2050.")).toBeTruthy();
     fireEvent.click(within(panel).getByRole("button", { name: "p. 25" }));
-    expect((await screen.findByTestId("viewer-page")).textContent).toBe("Page 25");
-    expect(screen.getByText("We aim to reach net zero by 2050.", { selector: "mark" })).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: "Passage" })); // the original stands first
+    expect(screen.getByText("“We aim to reach net zero by 2050.”", { selector: "blockquote" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Close source" }));
     expect(await screen.findByText("Rule check")).toBeTruthy(); // the question is back in the panel
   });

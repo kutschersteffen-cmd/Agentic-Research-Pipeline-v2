@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { EvidencePane } from "../../../components/EvidencePane";
 import { StepTabs } from "../../../components/StepTabs";
 import { useLeaveQuestion } from "../../../lib/useLeaveQuestion";
 import { Failure, usePick } from "../../../pages/theme-builder/parts";
@@ -103,8 +104,7 @@ export function AssumptionsStep({ folder, canEdit, onUnsaved }: StepProps & { on
       {one.filing && (
         <section className="tb-section">
           <h3>From the annual report</h3>
-          {one.filing.quotes.length > 0 ? one.filing.quotes.map((q, i) => <blockquote key={i} className="rs-paper">{q}</blockquote>) : <p>The agent read it and found nothing to rest an effect on.</p>}
-          <p><a href={one.filing.url} target="_blank" rel="noreferrer">Open {one.filing.title}</a></p>
+          {one.filing.quotes.length > 0 ? <EvidencePane key={one.company} sources={one.filing.quotes.map((quote) => ({ title: one.filing!.title, src: one.filing!.url, quote }))} /> : <><p>The agent read it and found nothing to rest an effect on.</p><p><a href={one.filing.url} target="_blank" rel="noreferrer">Open {one.filing.title}</a></p></>}
         </section>
       )}
       {entering && (

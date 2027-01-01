@@ -73204,6 +73204,17 @@
       ],
       "title": "Period End"
      },
+     "quote": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Quote"
+     },
      "reason": {
       "anyOf": [
        {
@@ -73226,6 +73237,18 @@
       ],
       "description": "Why there is no answer.",
       "title": "Reason"
+     },
+     "src": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "The address of that document; none when ARP holds no original.",
+      "title": "Src"
      },
      "state": {
       "enum": [
@@ -109938,6 +109961,42 @@
     ]
    }
   },
+  "/api/data-hub/library/documents/{doc_id}/file": {
+   "get": {
+    "description": "The original file itself.",
+    "operationId": "library_document_file_api_data_hub_library_documents__doc_id__file_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "doc_id",
+      "required": true,
+      "schema": {
+       "title": "Doc Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Library Document File",
+    "tags": [
+     "data-library"
+    ]
+   }
+  },
   "/api/data-hub/library/documents/{doc_id}/find": {
    "get": {
     "operationId": "find_in_library_document_api_data_hub_library_documents__doc_id__find_get",
@@ -124743,7 +124802,8 @@
         "bond",
         "research",
         "rfp",
-        "vote"
+        "vote",
+        "library"
        ],
        "title": "Kind",
        "type": "string"
@@ -124830,7 +124890,8 @@
         "bond",
         "research",
         "rfp",
-        "vote"
+        "vote",
+        "library"
        ],
        "title": "Kind",
        "type": "string"
@@ -124907,7 +124968,8 @@
         "bond",
         "research",
         "rfp",
-        "vote"
+        "vote",
+        "library"
        ],
        "title": "Kind",
        "type": "string"
@@ -124981,7 +125043,8 @@
         "bond",
         "research",
         "rfp",
-        "vote"
+        "vote",
+        "library"
        ],
        "title": "Kind",
        "type": "string"

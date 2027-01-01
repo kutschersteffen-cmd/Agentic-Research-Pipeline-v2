@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from "react";
+import { EvidencePane } from "../../../components/EvidencePane";
 import { Icon } from "../../../components/Icon";
 import { SidePanel } from "../../../components/workbench/SidePanel";
+import { librarySrc } from "../../../lib/originals";
 import { addIdentifier, reason, schemeName, SCHEMES, undoChange, type Scheme } from "../master/queries";
 import { acceptGap, reopenGap, setSector, SECTORS, type CompanyHit, type Hit, type LinkHit, type Rule, type ValueHit } from "./api";
 import { NOT_HELD, isCompanyRule, isValueRule, knownFrom, valueLink, valueText } from "./text";
@@ -53,7 +55,7 @@ function ValueSource({ hit }: { hit: ValueHit }) {
   const link = valueLink(hit);
   return (
     <>
-      {hit.quote && <section><h3>From the document</h3><blockquote className="dc-paper">{hit.quote}</blockquote><p className="muted">{[hit.document, hit.page ? `page ${hit.page}` : null].filter(Boolean).join(", ")}</p></section>}
+      {hit.quote && <section><h3>From the document</h3><p className="muted">{[hit.document, hit.page ? `page ${hit.page}` : null].filter(Boolean).join(", ")}</p><EvidencePane sources={[{ title: hit.document ?? "Document", src: librarySrc(hit.doc_id), page: hit.page, quote: hit.quote }]} value={hit.value} /></section>}
       {!hit.quote && hit.document && <p className="muted">{hit.document}{hit.page ? `, page ${hit.page}` : ""}</p>}
       <span className="wg-actions"><a className="button-link btn-primary" href={link.href}><Icon name="Open elsewhere" />{link.label}</a></span>
     </>

@@ -208,6 +208,17 @@ describe("Schema Workbench: test", () => {
     expect(details()).toContain("ResultDoes not applyWhyOther sector.");
   });
 
+  it("shows the original an answer was read from", async () => {
+    const [first, ...rest] = done().fields;
+    const cited = { ...first.answers[0], quote: "Total capex was EUR 10.", src: "/api/documents/c1/annual_report/r.pdf/raw" };
+    answers = done({ fields: [{ ...first, answers: [cited, ...first.answers.slice(1)] }, ...rest] });
+    await open("/test", /5 of 6 found/);
+    fireEvent.click(within(screen.getByRole("table", { name: "Answers" })).getAllByRole("button")[0]);
+    expect(button("Original")!.getAttribute("aria-pressed")).toBe("true");
+    click("Passage");
+    expect(details()).toContain("Total capex was EUR 10.");
+  });
+
   it("shows what the report said to a rule's question", async () => { // spec rule-formulas, AC-67b
     const [rule] = done().rules;
     const said = { question: "Is it firm?", answer: "no" as const, quote: "We aim to exit coal.", page: 12, document: "Annual report 2024" };

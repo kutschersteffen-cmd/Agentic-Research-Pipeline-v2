@@ -246,8 +246,8 @@ def test_a_company_hit_says_where_it_is_held_and_where_it_is_known_from(client, 
 def test_a_value_hit_has_its_names_and_no_document(client, companies):  # AC-21
     _fact(companies, C1)
     hit = client.get(f"{CHECKS}/fact_has_source").json()["hits"][0]
-    assert (hit["name"], hit["field"], hit["period_end"], hit["value"], hit["document"], hit["status"]) == (
-        "Alpha", "Field X", "2025-12-31", "5", None, "approved")
+    assert (hit["name"], hit["field"], hit["period_end"], hit["value"], hit["doc_id"], hit["document"], hit["status"]) == (
+        "Alpha", "Field X", "2025-12-31", "5", None, None, "approved")
     assert client.get(f"{CHECKS}/nothing").status_code == 404
 
 

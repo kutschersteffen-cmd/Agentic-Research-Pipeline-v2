@@ -28,12 +28,14 @@ const RULES = {
 
 let overview: Record<string, unknown>;
 let sent: [string, string, unknown][];
+let asked: string[];
 let refuse: string | null;
 let rules: Omit<typeof RULES, "nli_threshold"> & { nli_threshold: number | null };
 beforeEach(() => {
   setMe({ user_id: "u1", name: "Ana", role: "analyst" } as unknown as Parameters<typeof setMe>[0]);
   overview = OVERVIEW;
   sent = [];
+  asked = [];
   refuse = null;
   rules = RULES;
   Element.prototype.scrollIntoView = vi.fn();
@@ -49,6 +51,8 @@ beforeEach(() => {
       if (request.method === "PUT" && url.pathname.endsWith("/rules")) rules = { ...rules, ...JSON.parse(text), version: 2 };
       return request.method === "PUT" && !url.pathname.endsWith("/rules") ? json(null, 204) : json({ ...rules, version: 2 });
     }
+    asked.push(decodeURIComponent(url.pathname + url.search));
+    if (url.pathname.startsWith("/api/originals/")) return json({ detail: "ARP does not hold this document" }, 404);
     if (url.pathname.endsWith("/involvement")) return json(overview);
     if (url.pathname.endsWith("/involvement/rules")) return json(rules);
     if (url.pathname.endsWith("/ledger")) return json({ head: {}, tab: "sources", content: { documents: [{ doc_id: "ar", title: "Annual report 2025", doc_type: "report", published_at: null }] } });
@@ -326,11 +330,14 @@ describe("the rules", () => {
 });
 
 describe("the evidence of an activity", () => {
-  it("shows the steps, the quote with its share and a link to the page, and rejects the item", async () => {
+  it("shows the steps, the quote with its share and its original page, and rejects the item", async () => {
     trail("coal");
-    expect(await screen.findByText(ITEM.quote)).toBeTruthy();
+    const source = (await screen.findByRole("button", { name: "Annual report 2025, page 4" })).closest("li")!; // the original is open at once
+    await waitFor(() => expect(asked).toContain(`/api/originals/library/${btoa("ar").replace(/=+$/, "")}/place?q=${ITEM.quote}&page=4`));
+    expect((await within(source).findByRole("link", { name: "Open in the Data Library" })).getAttribute("href")).toBe("#/library/document/ar"); // ARP does not hold the file
+    fireEvent.click(within(source).getByRole("button", { name: "Passage" }));
+    expect(within(source).getByText(`“${ITEM.quote}”`)).toBeTruthy();
     expect(screen.getByText("For involvement").parentElement!.textContent).toBe("For involvement, 0.7 % of revenue");
-    expect((await screen.findByRole("link", { name: "Annual report 2025, p. 4" })).getAttribute("href")).toBe("#/library/document/ar?page=4&mark=The+sale+of+coal+brought+EUR+7+million.");
     expect(step("The words do not appear")).toContain("Word search in 3 documents");
     expect(step("The words do not appear")).toContain("coal, lignite");
     expect(step("Almost all revenue is explained")).toContain("0.4 % of 1.00 EUR bn is not explained. The rule allows 1 %.");
@@ -416,8 +423,8 @@ describe("the evidence of an activity", () => {
   it("a viewer reads the trail, but changes nothing", async () => { // AC-15
     setMe({ user_id: "u2", name: "Vic", role: "viewer" } as unknown as Parameters<typeof setMe>[0]);
     trail("coal");
-    expect(await screen.findByText(ITEM.quote)).toBeTruthy();
-    expect(screen.queryAllByRole("button")).toEqual([]);
+    expect(await screen.findByRole("button", { name: "Annual report 2025, page 4" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Reject|Add evidence|Correct fit|Confirm/ })).toBeNull();
   });
 
   it("outdated evidence cannot be confirmed, and an earlier confirmation is marked as changed", async () => { // AC-24

@@ -13,6 +13,7 @@ from arp.checks.rules import OTHER_SECTOR, answers_read, facts_for, formula_verd
 from arp.checks.types import Answers, CheckContext
 from arp.core.rule_formula import Read, Verdict, values_read
 from arp.core.rule_formula import Reason as Unchecked
+from arp.grounding import cited_document
 from arp.schemas.common import CompanyRef, JobStatus
 from arp.schemas.datapoints import CheckOutcome, DataPointSchema, ExtractedField, FieldDefinition, RuleQuestionAnswer, ValueState
 from arp.schemas.rules import FormulaRule
@@ -57,6 +58,8 @@ class TrialAnswer(BaseModel):
     period_end: str | None = None
     page: int | None = None
     document: str | None = Field(default=None, description="The title of the document the answer is cited from.")
+    quote: str | None = None
+    src: str | None = Field(default=None, description="The address of that document; none when ARP holds no original.")
     reason: Reason | None = Field(default=None, description="Why there is no answer.")
 
 
@@ -141,8 +144,9 @@ def _answer(field: FieldDefinition, c: CompanyRows) -> TrialAnswer:
     row = _latest(r for r in mine if r.value_state in _FOUND)
     if row is None:
         return TrialAnswer(company_id=c.company_id, state="not_found", reason=_reason(field, mine[0] if mine else None))
-    document = c.titles.get(row.citations[0].doc_id) if row.citations else None
-    return TrialAnswer(company_id=c.company_id, state="found", value=row.value, unit=row.unit, period_end=row.period_end, page=_page(row), document=document)
+    cited = row.citations[0] if row.citations else None
+    return TrialAnswer(company_id=c.company_id, state="found", value=row.value, unit=row.unit, period_end=row.period_end, page=_page(row),
+                       document=c.titles.get(cited.doc_id) if cited else None, quote=cited.quote if cited else None, src=cited_document(cited.model_dump())[1] if cited else None)
 
 
 def _readings(rule: SchemaRule, rows: list[ExtractedField]) -> dict:

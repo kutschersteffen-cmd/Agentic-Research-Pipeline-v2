@@ -1,13 +1,14 @@
 import { useState, type FormEvent, type ReactNode } from "react";
+import { EvidenceRow } from "../../../components/EvidencePane";
 import { Icon } from "../../../components/Icon";
 import { WorkButton } from "../../../components/WorkButton";
 import { Select } from "../../../components/ui/Select";
 import { apiMessage } from "../../../lib/apiError";
 import type { IconName } from "../../../lib/icons";
+import { librarySrc } from "../../../lib/originals";
 import { useMe } from "../../../lib/reviewer";
 import { dateText } from "../../../lib/runs";
 import type { S } from "../../../types";
-import { documentHref } from "../library/format";
 import { plural } from "./company360";
 import { useLedgerTab } from "./companyQueries";
 import { cellOf, CELLS, isUnsettled, segmentsOf, shareOf, shareText, type Cell } from "./involvementMap";
@@ -20,18 +21,18 @@ import "./involvement.css";
 import { GAP } from "../../../lib/gap";
 
 type Place = Pick<Item, "doc_id" | "doc_year" | "page" | "quote"> & { url?: string | null };
+const MAX_QUOTE = 4000; // as much as the server looks for
 type Fit = ActivityVerdict["fits"][number];
 
 const EFFECT: Record<Item["effect"], string> = { for: "For involvement", against: "Against involvement", open: "Open", neutral: "Neutral" };
 const EFFECTS = (Object.keys(EFFECT) as Item["effect"][]).map((value) => ({ value, label: EFFECT[value] }));
 const ANSWERS = (["stated", "denied", "possible", "unlikely"] as const).map((value) => ({ value, label: value }));
 
-/** Where a text stands: the page of the stored document or the web page, in a new tab, so the trail stays. */
-function Source({ companyId, place }: { companyId: string; place: Place }) {
+/** Where a text stands: its original page with the text marked, under the name of the document or the web page. */
+function Source({ companyId, place, open }: { companyId: string; place: Place; open: boolean }) {
   const title = useDocumentTitle(companyId)(place);
-  const url = webUrl(place.url);
-  if (!place.doc_id) return url ? <a href={url} target="_blank" rel="noopener noreferrer">{url.replace(/^https?:\/\//, "")}</a> : <span className="muted">Source not stored</span>;
-  return <a href={documentHref(place.doc_id, place.page, place.quote ?? undefined)} target="_blank" rel="noopener noreferrer">{title}{place.page ? `, p. ${place.page}` : ""}</a>;
+  const src = librarySrc(place.doc_id) ?? webUrl(place.url);
+  return <EvidenceRow open={open} source={{ title: title ?? src?.replace(/^https?:\/\//, "") ?? "Source not stored", src, page: place.page, quote: place.quote?.slice(0, MAX_QUOTE) ?? "" }} />;
 }
 
 /** The form took the place of the button that opened it, so its first field takes the focus. */
@@ -55,16 +56,15 @@ function Step({ mark, title, icon, by, children }: { mark?: Mark; title: string;
   );
 }
 
-function EvidenceItem({ companyId, item, year, mayAct }: { companyId: string; item: Item; year: number | null; mayAct: boolean }) {
+function EvidenceItem({ companyId, item, year, mayAct, open = false }: { companyId: string; item: Item; year: number | null; mayAct: boolean; open?: boolean }) {
   const reject = useInvolvementChange(companyId, () => rejectItem(companyId, year, item.id, !item.rejected_by));
   const share = item.share_high_pct ?? item.share_low_pct;
   return (
     <li className="inv-item" data-rejected={!!item.rejected_by || undefined}>
       <p><b>{EFFECT[item.effect]}</b>{share !== null && `, ${pct(share)} of revenue`}{item.rejected_by && <span className="muted">{GAP}rejected by {item.rejected_by}</span>}{item.added_by && <span className="muted">{GAP}added by {item.added_by}</span>}</p>
-      {item.quote && <blockquote data-box="paper">{item.quote}</blockquote>}
+      <Source companyId={companyId} place={item} open={open} />
       {item.note && <p className="muted">{item.note}</p>}
       <div className="inv-line">
-        <Source companyId={companyId} place={item} />
         {mayAct && <WorkButton className="secondary" onClick={() => reject.mutateAsync(undefined).catch(() => undefined)}><Icon name={item.rejected_by ? "Undo" : "Reject"} />{item.rejected_by ? "Take back" : "Reject"}</WorkButton>}
       </div>
       {reject.isError && <p className="error-text" role="alert">{apiMessage(reject.error)}</p>}
@@ -127,15 +127,15 @@ function CorrectFit({ companyId, fit, year, dropped, onClose }: { companyId: str
 }
 
 /** One description with what the model or a person says about the activity in it. */
-function Description({ companyId, block, fit, year, dropped, mayAct }: { companyId: string; block: Block; fit?: Fit; year: number | null; dropped?: Dropped; mayAct: boolean }) {
+function Description({ companyId, block, fit, year, dropped, mayAct, open: shown }: { companyId: string; block: Block; fit?: Fit; year: number | null; dropped?: Dropped; mayAct: boolean; open: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <li className="inv-item">
       <p><b>{blockName(block)}</b></p>
-      {block.text ? <blockquote data-box="paper">{block.text}</blockquote> : <p className="muted">The company does not describe it.</p>}
+      {!block.text && <p className="muted">The company does not describe it.</p>}
+      <Source key={String(shown)} companyId={companyId} place={{ ...block.source, quote: block.text }} open={shown} />
       {fit?.note && <p className="muted">{fit.corrected_by ? `Set by ${fit.corrected_by}: ` : ""}{fit.note}</p>}
       <div className="inv-line">
-        <Source companyId={companyId} place={{ ...block.source, quote: block.text }} />
         {mayAct && block.text && fit && !open && <button type="button" className="secondary" onClick={() => setOpen(true)}><Icon name="Edit" />Correct fit</button>}
       </div>
       {open && fit && <CorrectFit companyId={companyId} fit={fit} year={year} dropped={dropped} onClose={() => setOpen(false)} />}
@@ -154,7 +154,7 @@ function OwnWords({ companyId, company, o, a, mayAct }: StepProps) {
   return (
     <Step mark={mark} title={title} icon="Report" by={`Published by ${company}`}>
       {a.denial_reasons.length > 0 && <p className="muted">{a.denial_reasons.join(" ")}</p>}
-      {items.length > 0 && <ul className="inv-list">{items.map((i) => <EvidenceItem key={i.id} companyId={companyId} item={i} year={o.year} mayAct={mayAct} />)}</ul>}
+      {items.length > 0 && <ul className="inv-list">{items.map((i, n) => <EvidenceItem key={i.id} companyId={companyId} item={i} year={o.year} mayAct={mayAct} open={n === 0} />)}</ul>}
       {mayAct && (adding ? <AddEvidence companyId={companyId} activity={a.activity} year={o.year} onClose={() => setAdding(false)} />
         : <button type="button" className="secondary" onClick={() => setAdding(true)}><Icon name="Add" />Add evidence</button>)}
     </Step>
@@ -173,6 +173,7 @@ function roomOf(cells: Cell[], judged: boolean): [Mark, string] {
 }
 
 function Room({ companyId, o, a, rules, mayAct }: StepProps) {
+  const [reads, setReads] = useState(false); // the pages load once the descriptions are asked for
   const dropped = o.dropped_corrections.filter((d) => d.activity === a.activity);
   const isOf = (b: Block) => (d: Dropped) => !!b.text && d.kind === b.kind && d.segment === b.segment;
   const homeless = dropped.filter((d) => !o.blocks.some((b) => isOf(b)(d))); // any new answer takes their place
@@ -196,9 +197,9 @@ function Room({ companyId, o, a, rules, mayAct }: StepProps) {
         ))}
       </ul>
       {rows.length > 0 && (
-        <details className="inv-more">
+        <details className="inv-more" onToggle={(e) => setReads(e.currentTarget.open)}>
           <summary>Show the descriptions</summary>
-          <ul className="inv-list">{rows.map((r) => <Description key={r.block.id} companyId={companyId} block={r.block} fit={r.fit} year={o.year} dropped={r.dropped} mayAct={mayAct} />)}</ul>
+          <ul className="inv-list">{rows.map((r, n) => <Description key={r.block.id} companyId={companyId} block={r.block} fit={r.fit} year={o.year} dropped={r.dropped} mayAct={mayAct} open={reads && n === 0} />)}</ul>
         </details>
       )}
     </Step>

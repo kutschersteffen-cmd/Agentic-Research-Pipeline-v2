@@ -292,24 +292,18 @@ describe("Policies & Pathways, now the change pages of Transition Barriers", () 
     const file = new File(["%PDF"], "IEA.pdf", { type: "application/pdf" });
     fireEvent.change(screen.getByLabelText("Attach PDF"), { target: { files: [file] } });
     fireEvent.click(await screen.findByRole("button", { name: "IEA.pdf" }));
-    expect(await screen.findByTestId("viewer-page")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Close source" }));
-    expect(screen.queryByTestId("viewer-page")).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: "Close source" }));
+    expect(screen.queryByRole("button", { name: "Close source" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Draft with Barrier Research Agent" }));
     expect(await screen.findByText(/agent draft/)).toBeTruthy();
     expect(screen.getByText("confidence")).toBeTruthy();
     fireEvent.click(await screen.findByRole("button", { name: "“LCOE of EUR 45”" }));
-    expect((await screen.findByTestId("viewer-page")).textContent).toBe("Page 3");
-    expect(screen.getByText("LCOE of EUR 45", { selector: "mark" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    expect(screen.getByTestId("viewer-page").textContent).toBe("Page 4");
-    fireEvent.click(screen.getByRole("button", { name: "Prev" }));
-    fireEvent.change(screen.getByLabelText("Go to page"), { target: { value: "7" } });
-    fireEvent.submit(screen.getByLabelText("Go to page"));
-    expect(screen.getByTestId("viewer-page").textContent).toBe("Page 7");
-    expect(screen.getByRole("heading", { level: 2, name: "IEA.pdf" }).nextElementSibling?.textContent).toBe("Page 7");
+    await waitFor(() => expect(calls.some((c) => c.includes("/api/originals/research/") && c.includes("/place?q=LCOE%20of%20EUR%2045&page=3"))).toBe(true)); // the original first, at the cited page
+    fireEvent.click(screen.getByRole("button", { name: "Passage" }));
+    expect(screen.getByText("“LCOE of EUR 45”", { selector: "blockquote" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "IEA.pdf" }).nextElementSibling?.textContent).toBe("Page 3");
     fireEvent.keyDown(document.body, { key: "Escape" }); // clears the source, as Close source does
-    expect(screen.queryByTestId("viewer-page")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Close source" })).toBeNull();
   });
 
   it("shows the approved sources of the project's latest research session after a reload", async () => {
