@@ -1,0 +1,119 @@
+"""`scripts/compare_by_group.py`: a gain in one group of documents must not hide a loss in another."""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import compare_by_group
+
+PAY, BONDS = ("sch_facts_pay", "fp_metric_weight_pct"), ("sch_facts_green_bonds", "gbf_use_amount")
+
+
+def _values(n: int) -> list[int]:
+    return [1_000 + 37 * i for i in range(n)]
+
+
+@pytest.fixture
+def folder(tmp_path):
+    """Four pay and four green bond reports with 60 checked values each, ten to a page."""
+    entries = []
+    (tmp_path / "keys").mkdir()
+    for group, (schema, field) in (("Pay", PAY), ("Green bonds", BONDS)):
+        for report in (f"{field}{i}" for i in range(4)):
+            entries.append({"report": report, "group": group, "schema": schema, "key": report})
+            facts = [{"fact_id": f"{report}-{n}", "company_id": report, "field_id": field, "value": v, "page": n // 10, "checked_by": "test"}
+                     for n, v in enumerate(_values(60))]
+            (tmp_path / "keys" / f"{report}.json").write_text(json.dumps(facts))
+    (tmp_path / "reports.json").write_text(json.dumps(entries))
+    return tmp_path
+
+
+def _run(folder: Path, name: str, read: dict[str, int], *, reports: int = 4) -> None:
+    """A run that has the first `read[group]` values of each report right."""
+    (folder / name).mkdir()
+    for entry in json.loads((folder / "reports.json").read_text()):
+        field = entry["report"][:-1]
+        if int(entry["report"][-1]) < reports:
+            rows = [{"field_id": field, "value": v} for v in _values(60)[: read[entry["group"]]]]
+            (folder / name / f"{entry['key']}.json").write_text(json.dumps(rows))
+
+
+def _compare(folder: Path, *extra: str) -> int:
+    return compare_by_group.main([str(folder), "--before", "old", "--after", "new", *extra])
+
+
+def test_a_gain_without_a_loss_is_taken_over(folder, capsys):
+    _run(folder, "old", {"Pay": 30, "Green bonds": 40})
+    _run(folder, "new", {"Pay": 60, "Green bonds": 40})
+    assert _compare(folder, "--target", "Pay") == 0
+    assert "Take over: Pay gains" in capsys.readouterr().out
+
+
+def test_a_gain_does_not_hide_the_loss_of_another_group(folder, capsys):
+    _run(folder, "old", {"Pay": 30, "Green bonds": 40})
+    _run(folder, "new", {"Pay": 60, "Green bonds": 30})
+    assert _compare(folder, "--target", "Pay") == 1
+    assert "Green bonds loses 40 of 240 values" in capsys.readouterr().out
+
+
+def test_a_change_for_all_groups_is_held_back_by_one_that_loses(folder):
+    _run(folder, "old", {"Pay": 30, "Green bonds": 40})
+    _run(folder, "new", {"Pay": 60, "Green bonds": 30})
+    _run(folder, "same", {"Pay": 30, "Green bonds": 40})
+    assert _compare(folder) == 1
+    assert compare_by_group.main([str(folder), "--before", "old", "--after", "same"]) == 0
+
+
+def test_a_small_group_is_marked_but_cannot_block(folder, capsys):
+    entries = json.loads((folder / "reports.json").read_text())
+    (folder / "reports.json").write_text(json.dumps([e for e in entries if e["group"] == "Pay" or e["report"].endswith(("0", "1"))]))
+    _run(folder, "old", {"Pay": 30, "Green bonds": 40})
+    _run(folder, "new", {"Pay": 60, "Green bonds": 30})
+    assert _compare(folder, "--target", "Pay") == 0
+    line = next(x for x in capsys.readouterr().out.splitlines() if x.startswith("Green bonds"))
+    assert "loses" in line and "too small to block" in line
+
+
+def test_many_values_of_one_table_are_one_piece_of_evidence(folder, capsys):
+    """Forty gained values, but only one page in each of the four reports: four pages in a row can be luck."""
+    _run(folder, "old", {"Pay": 50, "Green bonds": 40})
+    _run(folder, "new", {"Pay": 60, "Green bonds": 40})
+    assert _compare(folder, "--target", "Pay") == 1
+    assert "Pay does not clearly gain" in capsys.readouterr().out
+
+
+def test_a_report_missing_in_one_run_is_named_and_left_out(folder, capsys):
+    _run(folder, "old", {"Pay": 40, "Green bonds": 40})
+    _run(folder, "new", {"Pay": 40, "Green bonds": 40}, reports=3)
+    assert _compare(folder) == 0
+    out = capsys.readouterr().out
+    assert "Not in both runs: fp_metric_weight_pct3, gbf_use_amount3" in out
+    assert "Transition                        no checked values" in out
+
+
+def test_a_wrong_value_released_without_a_person_blocks(folder, capsys):
+    for entry in json.loads((folder / "reports.json").read_text()):
+        key = folder / "keys" / f"{entry['key']}.json"
+        key.write_text(json.dumps([*json.loads(key.read_text()), {"fact_id": "no", "company_id": entry["report"], "field_id": entry["report"][:-1],
+                                                                 "value": 7, "right": False, "checked_by": "test"}]))
+    _run(folder, "old", {"Pay": 30, "Green bonds": 40})
+    _run(folder, "new", {"Pay": 60, "Green bonds": 40})
+    one = folder / "new" / "gbf_use_amount0.json"
+    one.write_text(json.dumps([*json.loads(one.read_text()), {"field_id": "gbf_use_amount", "value": 7}]))
+    assert _compare(folder, "--target", "Pay") == 1
+    assert "Green bonds releases 1 more wrong values without a person" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(("change", "message"), [({"group": "Bonds"}, "unknown group"), ({"schema": "sch_facts_cement"}, "no longer has")])
+def test_checked_values_never_drop_out_silently(folder, change, message):
+    _run(folder, "old", {"Pay": 30, "Green bonds": 40})
+    _run(folder, "new", {"Pay": 30, "Green bonds": 40})
+    entries = json.loads((folder / "reports.json").read_text())
+    (folder / "reports.json").write_text(json.dumps([{**entries[0], **change}]))
+    with pytest.raises(ValueError, match=message):
+        _compare(folder)
