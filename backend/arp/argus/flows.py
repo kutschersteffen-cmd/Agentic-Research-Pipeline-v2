@@ -38,7 +38,7 @@ def safe_key(value: str) -> str:
 
 def default_reporting_year(day: date) -> int:
     """The year a flow expects when nobody set one: the year before `day`, and until the end of March the one before that,
-    as most annual reports for last year are not out yet. `defaultReportingYear` in the frontend is the same rule."""
+    as most annual reports for last year are not out yet."""
     return day.year - (2 if day.month < 4 else 1)
 
 
