@@ -19,7 +19,7 @@ except ImportError:  # optional extra: arp[parsing]
 
 FULL_SCALE = 2.0  # 144 dpi: table digits stay legible, the image stays under the model's size limit
 THUMB_SCALE = 0.25  # 18 dpi: a strip thumbnail, a few KB
-_MAX_BOXES = 20
+_MAX_BOXES = 50  # lines
 _MIN_FOUND = 12  # letters and digits a text needs before its page is looked for
 _MARKDOWN = re.compile(r"[|*#]+")
 _NUMBER = re.compile(r"\d+(?:[.,'\u00a0 ]\d{3})*(?:[.,]\d+)?")  # "1 234,5" is one number, "1 1,234" two
@@ -51,9 +51,9 @@ def _needles(text: str) -> list[str]:
 
 
 def find_boxes(pdf_path: str | bytes, page: int, text: str) -> list[dict]:
-    """Boxes around `text` on the 1-indexed page, as fractions of the page (top-left origin):
-    [{"l", "t", "r", "b"}]. The whole text if it matches, else every match of its numbers.
-    Empty when the page doesn't exist or nothing matches."""
+    """Boxes around `text` on the 1-indexed page, one per line, as fractions of the page (top-left origin):
+    [{"l", "t", "r", "b"}]. The whole text if it matches, else by its letters and digits alone, else every match of its
+    numbers. Empty when the page doesn't exist or nothing matches."""
     import pypdfium2
 
     with pypdfium2_lock:  # pdfium is not thread-safe; docling's own lock also guards its parses
@@ -68,9 +68,10 @@ def find_boxes(pdf_path: str | bytes, page: int, text: str) -> list[dict]:
                 w, h = h, w
             tp = p.get_textpage()
             whole, *numbers = _needles(text)
-            found = _boxes_for(tp, whole, w, h) if whole else []
-            if not found:
-                found = [b for n in numbers for b in _boxes_for(tp, n, w, h)]
+            hits = (_search(tp, whole) or _solid_search(tp, whole)) if whole else []
+            if not hits:
+                hits = [hit for n in numbers for hit in _search(tp, n)]
+            found = [b for hit in hits for b in _line_boxes(tp, hit, w, h)]
             return [_rotated(b, rotation) for b in found[:_MAX_BOXES]]
         finally:
             pdf.close()
@@ -149,12 +150,42 @@ def _rotated(b: dict, rotation: int) -> dict:
     return b
 
 
-def _boxes_for(tp, needle: str, w: float, h: float) -> list[dict]:
-    """Boxes in fractions of the unrotated page: pdfium reports text rects before the page's /Rotate."""
-    out = []
+def _search(tp, needle: str) -> list[tuple[int, int]]:
+    """Every place `needle` stands on the page as printed: its first character and how many it has."""
     searcher = tp.search(needle)
-    while hit := searcher.get_next():
-        for k in range(tp.count_rects(*hit)):
-            left, bottom, right, top = tp.get_rect(k)
-            out.append({"l": left / w, "t": 1 - top / h, "r": right / w, "b": 1 - bottom / h})
-    return out
+    return list(iter(searcher.get_next, None))
+
+
+def _solid_search(tp, needle: str) -> list[tuple[int, int]]:
+    """`_search` by letters and digits alone, as `find_page` looks for the page. Too short a text would match by chance."""
+    from pypdfium2.raw import FPDFText_GetUnicode
+
+    wanted = _solid(needle)
+    if len(wanted) < _MIN_FOUND:
+        return []
+    # A character can be several letters ("\ufb01" is "fi"), so each letter remembers the character it came from.
+    letters = [(letter, i) for i in range(tp.count_chars()) for letter in _solid(chr(FPDFText_GetUnicode(tp, i)))]
+    page = "".join(letter for letter, _ in letters)
+    hits = []
+    at = page.find(wanted)
+    while at >= 0:
+        first, last = letters[at][1], letters[at + len(wanted) - 1][1]
+        hits.append((first, last - first + 1))
+        at = page.find(wanted, at + len(wanted))
+    return hits
+
+
+def _line_boxes(tp, hit: tuple[int, int], w: float, h: float) -> list[dict]:
+    """One box per line, in fractions of the unrotated page: pdfium reports text rects before the page's /Rotate, and a PDF
+    that stores its text letter by letter gives one rect per letter."""
+    lines: list[dict] = []
+    for k in range(tp.count_rects(*hit)):
+        left, bottom, right, top = tp.get_rect(k)
+        box = {"l": left / w, "t": 1 - top / h, "r": right / w, "b": 1 - bottom / h}
+        line = lines[-1] if lines else None
+        # A comma hangs below its line and lines can touch, so the height alone does not tell: the line goes on to the right.
+        if line and box["t"] < line["b"] and line["t"] < box["b"] and (box["l"] + box["r"]) / 2 > line["r"]:
+            lines[-1] = {"l": min(line["l"], box["l"]), "t": min(line["t"], box["t"]), "r": max(line["r"], box["r"]), "b": max(line["b"], box["b"])}
+        else:
+            lines.append(box)
+    return lines
