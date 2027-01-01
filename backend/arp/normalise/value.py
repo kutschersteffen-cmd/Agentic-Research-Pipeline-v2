@@ -31,7 +31,10 @@ from arp.schemas.datapoints import FieldDataType, FieldDefinition, PeriodValue, 
 from arp.schemas.review import ReasonCode
 
 COUNT_UNIT = "1"
-PLAIN_UNITS = {COUNT_UNIT, "year", "x"}  # a count, a calendar year, a multiple: reports print these without a unit, or as "times" and "303:1"
+_PLAIN_UNITS = {  # units a report prints in words or not at all: what may stand there; anything else ("days", "shares") waits for a person
+    "year": re.compile(r"(?:(?:fiscal|financial|calendar)\s+)?year|FY", re.IGNORECASE),
+    "x": re.compile(r"(?:x|×|times)(?:\s.*)?|(?::|to)\s*1", re.IGNORECASE),  # "times base salary", "303:1"
+}
 NUMERIC = {FieldDataType.NUMBER, FieldDataType.CURRENCY_AMOUNT, FieldDataType.PERCENTAGE}
 _NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
 PRINTED = re.compile(r"\d[\d.,]*\d|\d")
@@ -238,6 +241,13 @@ def _unit_as_meant(field: FieldDefinition, unit_text: str | None) -> str | None:
     return without_year(unit_text) if PER_YEAR in meant else unit_text
 
 
+def _needs_no_conversion(unit: str, printed: str | None) -> bool:
+    """A count takes any unknown unit ("sites"), a year or a multiple only its own spellings; none of them needs a printed unit."""
+    if unit == COUNT_UNIT:
+        return printed is None or not is_known(printed)
+    return unit in _PLAIN_UNITS and (printed is None or bool(_PLAIN_UNITS[unit].fullmatch(printed)))
+
+
 def _canonical(field: FieldDefinition, value: float, pv: PeriodValue, end: date | None, currency: str | None):
     """(canonical_value, canonical_unit, scale_applied, FxRate | None); raises _CheckFailed."""
     if field.unit is None and _is_duration(pv.unit_text):  # a year takes no scale: "cut 5 million tonnes by 2030"
@@ -260,8 +270,8 @@ def _canonical(field: FieldDefinition, value: float, pv: PeriodValue, end: date 
         amount = value * scale
     if field.unit is None:  # no conversion: only a known factor-1 unit is renamed to its canonical code ("€" -> "EUR")
         return amount, src.canonical if src and src.factor == 1 else base, scale, None
-    if field.unit in PLAIN_UNITS and (base is None or not is_known(base)):
-        return amount, field.unit, scale, None  # a missing or unknown unit counts as factor 1
+    if _needs_no_conversion(field.unit, base):
+        return amount, field.unit, scale, None
     if base is None:
         raise _CheckFailed(f"no unit stated or readable in the raw text; cannot convert to {field.unit}")
 

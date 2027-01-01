@@ -236,9 +236,10 @@ CHECKS: dict[str, dict] = {
                             "unit_texts": {f"kg {g}CO2/t cementitious{m}": "kg CO2/t" for g in ("", "net ", "gross ") for m in ("", " material")}},
     **_each("seg_revenue_other seg_revenue_internal cx_net_of_disposals",
             {"non_negative": False, "min_value": -LARGEST_AMOUNT, "max_value": LARGEST_AMOUNT}),
-    # the goal of a pay measure is an amount, a rate or a multiple; "%" says that a percentage is as good as any other number there
-    **_each("""fp_metric_threshold_value fp_metric_target_value fp_metric_maximum_value fp_metric_result_value fp_metric_result_before_adjustment
-        fp_metric_multiplier_min fp_metric_multiplier_max fp_metric_multiplier_applied""", {"unit_texts": {"%": "%"}}),
+    # The goal of a pay measure is an amount of money, a rate or a quantity. "%" says that a percentage is as good as any other number there, and a
+    # lone "m" stays unclear (metres), so the million is named with its currency.
+    **_each("fp_metric_threshold_value fp_metric_target_value fp_metric_maximum_value fp_metric_result_value fp_metric_result_before_adjustment",
+            {"unit_texts": {"%": "%", **{f"{c}{gap}m": f"{c} million" for c in ("€", "£", "EUR", "GBP", "CHF", "SEK", "NOK", "DKK") for gap in ("", " ")}}}),
     "sc_temperature": {"max_value": 10.0},
     **_each("fc_scope1_t fc_scope2_t fc_scope3_t", {"unit_texts": {"Mt": "MtCO2e", "t": "tCO2e"}}),
 }

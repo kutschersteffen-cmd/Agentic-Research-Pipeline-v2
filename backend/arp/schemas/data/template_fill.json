@@ -5917,7 +5917,23 @@
   "check_config": {
    "prior_change_max": null,
    "unit_texts": {
-    "%": "%"
+    "%": "%",
+    "CHF m": "CHF million",
+    "CHFm": "CHF million",
+    "DKK m": "DKK million",
+    "DKKm": "DKK million",
+    "EUR m": "EUR million",
+    "EURm": "EUR million",
+    "GBP m": "GBP million",
+    "GBPm": "GBP million",
+    "NOK m": "NOK million",
+    "NOKm": "NOK million",
+    "SEK m": "SEK million",
+    "SEKm": "SEK million",
+    "£ m": "£ million",
+    "£m": "£ million",
+    "€ m": "€ million",
+    "€m": "€ million"
    }
   },
   "does_not_count": "The payout in percent at that value. A figure of another measure, another plan or another tranche.",
@@ -5933,29 +5949,20 @@
   "group": "Pay metric"
  },
  "fp_metric_multiplier_applied": {
-  "check_config": {
-   "unit_texts": {
-    "%": "%"
-   }
-  },
   "does_not_count": "The lowest or highest possible factor; the payout in percent. A figure of another measure, another plan or another tranche.",
   "extraction_instructions": "The factor this measure led to for the year or the tranche that ended, as printed and in the same form as the lowest and highest factor, for example 1.05 or 105 %. Only for a measure that works as a multiplier.",
   "group": "Pay metric",
-  "raised": 2,
   "unit_as_printed": true,
   "value_kind": "actual"
  },
  "fp_metric_multiplier_max": {
   "check_config": {
-   "prior_change_max": null,
-   "unit_texts": {
-    "%": "%"
-   }
+   "prior_change_max": null
   },
   "does_not_count": "A payout range of a weighted measure. A figure for something else than the item the entry names.",
   "extraction_instructions": "The highest factor the measure can apply to the award, as printed, for example 1.2 or 120 %.",
   "group": "Pay metric",
-  "raised": 3,
+  "raised": 2,
   "seed_keywords": [
    "multiplier",
    "modifier",
@@ -5966,15 +5973,12 @@
  },
  "fp_metric_multiplier_min": {
   "check_config": {
-   "prior_change_max": null,
-   "unit_texts": {
-    "%": "%"
-   }
+   "prior_change_max": null
   },
   "does_not_count": "A payout range of a weighted measure. A figure for something else than the item the entry names.",
   "extraction_instructions": "The lowest factor the measure can apply to the award; a cut of 20 % is stated as printed, for example 0.8 or 80 %.",
   "group": "Pay metric",
-  "raised": 3,
+  "raised": 2,
   "rules": [
    {
     "examples": [
@@ -6016,7 +6020,23 @@
  "fp_metric_result_before_adjustment": {
   "check_config": {
    "unit_texts": {
-    "%": "%"
+    "%": "%",
+    "CHF m": "CHF million",
+    "CHFm": "CHF million",
+    "DKK m": "DKK million",
+    "DKKm": "DKK million",
+    "EUR m": "EUR million",
+    "EURm": "EUR million",
+    "GBP m": "GBP million",
+    "GBPm": "GBP million",
+    "NOK m": "NOK million",
+    "NOKm": "NOK million",
+    "SEK m": "SEK million",
+    "SEKm": "SEK million",
+    "£ m": "£ million",
+    "£m": "£ million",
+    "€ m": "€ million",
+    "€m": "€ million"
    }
   },
   "does_not_count": "The result used for the payout. A figure of another measure, another plan or another tranche.",
@@ -6029,7 +6049,23 @@
  "fp_metric_result_value": {
   "check_config": {
    "unit_texts": {
-    "%": "%"
+    "%": "%",
+    "CHF m": "CHF million",
+    "CHFm": "CHF million",
+    "DKK m": "DKK million",
+    "DKKm": "DKK million",
+    "EUR m": "EUR million",
+    "EURm": "EUR million",
+    "GBP m": "GBP million",
+    "GBPm": "GBP million",
+    "NOK m": "NOK million",
+    "NOKm": "NOK million",
+    "SEK m": "SEK million",
+    "SEKm": "SEK million",
+    "£ m": "£ million",
+    "£m": "£ million",
+    "€ m": "€ million",
+    "€m": "€ million"
    }
   },
   "does_not_count": "The payout in percent, or a result before adjustment. A figure of another measure, another plan or another tranche.",
@@ -6054,7 +6090,23 @@
   "check_config": {
    "prior_change_max": null,
    "unit_texts": {
-    "%": "%"
+    "%": "%",
+    "CHF m": "CHF million",
+    "CHFm": "CHF million",
+    "DKK m": "DKK million",
+    "DKKm": "DKK million",
+    "EUR m": "EUR million",
+    "EURm": "EUR million",
+    "GBP m": "GBP million",
+    "GBPm": "GBP million",
+    "NOK m": "NOK million",
+    "NOKm": "NOK million",
+    "SEK m": "SEK million",
+    "SEKm": "SEK million",
+    "£ m": "£ million",
+    "£m": "£ million",
+    "€ m": "€ million",
+    "€m": "€ million"
    }
   },
   "does_not_count": "The payout in percent at that value, or a goal of another tranche. A figure of another measure, another plan or another tranche.",
@@ -6072,7 +6124,23 @@
   "check_config": {
    "prior_change_max": null,
    "unit_texts": {
-    "%": "%"
+    "%": "%",
+    "CHF m": "CHF million",
+    "CHFm": "CHF million",
+    "DKK m": "DKK million",
+    "DKKm": "DKK million",
+    "EUR m": "EUR million",
+    "EURm": "EUR million",
+    "GBP m": "GBP million",
+    "GBPm": "GBP million",
+    "NOK m": "NOK million",
+    "NOKm": "NOK million",
+    "SEK m": "SEK million",
+    "SEKm": "SEK million",
+    "£ m": "£ million",
+    "£m": "£ million",
+    "€ m": "€ million",
+    "€m": "€ million"
    }
   },
   "does_not_count": "The payout in percent at that value. A figure of another measure, another plan or another tranche.",
