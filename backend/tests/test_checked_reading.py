@@ -191,11 +191,11 @@ def test_a_report_without_pages_shows_the_rows_of_its_tables_and_its_best_senten
 
 
 def test_the_second_model_is_off_only_where_code_confirms():
-    assert Settings().has_second_model
+    assert Settings(evidence_reading="passages").has_second_model
     assert not Settings(evidence_reading="checked").has_second_model
     assert Settings(evidence_reading="checked", second_model=True).has_second_model
     assert not Settings(second_model=False).has_second_model
-    assert not {"second_model", "evidence_reading"} & input_settings(Settings()).keys()  # existing hashes stay
+    assert not {"second_model", "evidence_reading"} & input_settings(Settings(evidence_reading="passages")).keys()  # existing hashes stay
 
 
 @pytest.mark.usefixtures("pg")

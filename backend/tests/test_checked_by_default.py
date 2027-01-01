@@ -86,3 +86,73 @@ def test_the_extractor_may_be_any_model_where_no_second_model_checks_it():  # AC
 ])
 def test_the_estimate_counts_a_check_only_where_a_second_model_makes_one(changed, calls):  # AC-83
     assert value_calls(Settings(), standard_settings().model_copy(update=changed), 28) == calls
+
+
+# --- What a run stores when no second model runs: the same runs as in the named modules, under the default ---
+
+
+@pytest.fixture
+def recorder():
+    from arp.db import trace_store
+    from arp.platform.trace import get_trace_recorder, register_trace_recorder
+
+    before = get_trace_recorder()
+    register_trace_recorder(trace_store.PostgresTraceRecorder())
+    yield
+    register_trace_recorder(before)
+
+
+def _settings(tmp_path, **more) -> Settings:
+    return Settings(anthropic_api_key="unused", gemini_api_key="unused", runs_dir=tmp_path / "runs", cache_dir=tmp_path / "cache",
+                    documents_dir=tmp_path / "docs", discovery_state_dir=tmp_path / "disc", schema_registry_dir=tmp_path / "schemas", **more)
+
+
+async def test_a_run_stores_the_extractor_s_call_and_no_second_model_s(pg, recorder, run_store, tmp_path, fake_llm):  # AC-77
+    from sqlalchemy import select
+
+    from arp.db.session import transaction
+    from arp.db.trace_models import ModelCall
+    from tests.test_run_trace_pg import _answers, _run_extraction
+
+    llm = fake_llm({"ExtractionDraft": [_answers("c1")[0]]})
+    run_id = await _run_extraction(run_store, _settings(tmp_path), llm, companies=("c1",))
+    with transaction() as s:
+        assert [c.role for c in s.scalars(select(ModelCall).where(ModelCall.run_id == run_id))] == ["extractor"]
+    (row,) = run_store.read_results(run_id)[0]["fields"]
+    assert row["value"] == 120.0 and row["grounded"]
+
+
+async def test_a_resumed_run_asks_only_for_the_field_that_failed(pg, recorder, run_store, tmp_path):  # AC-81
+    from arp.ingestion.registry import DocumentSourceRegistry
+    from arp.orchestration.resume import resume_run
+    from arp.schemas.common import CompanyRef, JobStatus
+    from tests import test_run_checkpoints_pg as base
+
+    settings, model = _settings(tmp_path, max_concurrent_llm_calls=1, checked_read_together="single"), base._Model()
+    refs, registry = [CompanyRef(company_id=c, name=f"Company {c}") for c in ("c1", "c2")], DocumentSourceRegistry([base._Docs()])
+    run_id = base.create_extraction_run(base._schema(), refs, settings, run_store, trial=True)
+    await base.execute_extraction_run(run_id, base._schema(), refs, llm=model, registry=registry, settings=settings, run_store=run_store)
+    assert run_store.load_manifest(run_id).status == JobStatus.PARTIALLY_COMPLETED
+    model.broken, model.extractor_prompts = False, []
+    await resume_run(run_id, settings=settings, run_store=run_store, registry=registry, llm=model, verifier_llm=model)
+    assert run_store.load_manifest(run_id).status == JobStatus.COMPLETED
+    assert ["water_use" in p for p in model.extractor_prompts] == [True]
+
+
+async def test_a_tagged_value_needs_no_model_and_an_untagged_one_only_the_extractor(pg, tmp_path, fake_llm):  # AC-77
+    from tests.test_tagged_first import _facts, _field, _run
+
+    for tags, method, calls in ((["us-gaap:Revenues"], "tagged", []), ([], "extracted", ["ExtractionDraft"])):
+        (row,), llm, verifier = await _run(tmp_path, fake_llm, _field(tags), _facts(2024, "2024-12-31"))
+        assert (row.method, llm.calls, verifier.calls) == (method, calls, [])
+
+
+def test_the_advice_of_step_three_names_the_reading(pg):  # AC-77
+    from arp.argus.assist_step_three import profile_advice
+
+    def advice(**changed) -> str:
+        profile = ProfileStore(pg).get("Standard")
+        return profile_advice(profile.model_copy(update={"settings": profile.settings.model_copy(update=changed)}), [], {}).template
+
+    assert "reads checked numbers and sentences" in advice()
+    assert "reads up to 12 passages per field" in advice(reading="passages")

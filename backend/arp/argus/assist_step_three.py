@@ -11,6 +11,7 @@ from pydantic import BaseModel, ValidationError
 
 from arp.argus.assist import AssistAction, AssistCard
 from arp.argus.profiles import Profile
+from arp.config import get_settings
 from arp.db.json_document_repo import JsonDocumentRepo
 from arp.extraction.schema_builder import draft_schema, remap_rule, suggest_rules
 from arp.platform.llm.base import LLMClient
@@ -87,7 +88,8 @@ def _result_line(name: str, r: GoldenSetResult, *, got: bool = False) -> str:
 def profile_advice(picked: Profile, profiles: list[Profile], results: dict[str, GoldenSetResult]) -> AssistCard:
     """What the picked profile reads, how it did on the golden set, and a `use_profile` button when another did better."""
     s = picked.settings
-    read = "whole pages" if s.reading == "pages" else f"up to {s.passages_per_field} passages per field"
+    passages = f"up to {s.passages_per_field} passages per field"
+    read = {"pages": "whole pages", "passages": passages}.get(s.reading or get_settings().evidence_reading, "checked numbers and sentences")
     parts = [f"{picked.name} reads {read} in {s.mode} mode with {s.model or 'the default model'}."]
     own = results.get(picked.name)
     parts.append(_result_line(picked.name, own) if own else f"No golden-set result is stored for {picked.name} yet.")
