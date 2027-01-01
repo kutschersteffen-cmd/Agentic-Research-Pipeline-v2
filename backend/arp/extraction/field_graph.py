@@ -14,7 +14,7 @@ from arp.config import Settings, get_settings
 from arp.extraction.adjudicator import AdjudicatorOutput, adjudicate, disagreement
 from arp.extraction.aggregator import build_extracted_fields, no_evidence_field
 from arp.extraction.checked_evidence import PASSAGES, CheckedEvidence, checked_evidence
-from arp.extraction.confirmed_reading import Confirmed, Question, read_one
+from arp.extraction.confirmed_reading import Confirmed, Question, Value, read_one
 from arp.extraction.evidence_gate import GateResult, current_gate
 from arp.extraction.extractor_agent import ExtractionDraft, PeriodValue, extract_field
 from arp.extraction.graph_shape import build_extract_verify_graph
@@ -78,7 +78,7 @@ class FieldState(TypedDict):
     evidence: list[DocumentChunk]
     evidence_unranked: bool
     evidence_rest: list[DocumentChunk]  # checked evidence only: what the model gets on top when a shared call found nothing
-    doubts: list[str]  # checked evidence only: why code could not confirm the answer
+    doubts: list[tuple[Value, list[str]]]  # checked evidence only: why code could not confirm a value of the answer
     draft: ExtractionDraft | None
     verifier: VerifierOutput | None
     adjudicator: AdjudicatorOutput | None
@@ -376,7 +376,7 @@ async def _read_checked(state: FieldState) -> Confirmed:
 
 def _confirmed_update(state: FieldState, read: Confirmed) -> dict:
     run_trace.note_evidence(read.evidence, (state.get("explain") or {}).get("near_miss_chunks", []))
-    return {"draft": read.draft, "evidence": read.evidence, "doubts": read.doubts, "usages": state["usages"] + read.usages,
+    return {"draft": read.draft, "evidence": read.evidence, "doubts": read.doubts_of, "usages": state["usages"] + read.usages,
             "extractor_usage": read.usages[-1].model_copy(update={"call_ids": joined_call_ids(*read.usages)})}
 
 
@@ -454,7 +454,7 @@ async def _aggregate(state: FieldState) -> dict:
         extracted = [f.model_copy(update={"review_reasons": [*f.review_reasons, ReasonCode.EXTRACTION_FAILED]})
                      for f in extracted]
     if state["doubts"]:
-        extracted = [_flag_doubts(f, state["doubts"]) for f in extracted]
+        extracted = _flag_doubts(extracted, state["doubts"])
     usages = state["usages"]
     if state["settings"] and state["settings"].vision_fallback_enabled:
         extracted, usages = await _apply_vision_checks(state, extracted, usages)
@@ -463,10 +463,19 @@ async def _aggregate(state: FieldState) -> dict:
     return {"extracted": extracted, "needs_review": any(f.review_reasons for f in extracted), "usages": usages}
 
 
-def _flag_doubts(f: ExtractedField, doubts: list[str]) -> ExtractedField:
-    """`grounded` says whether the quote stands in the report; this says that code could not confirm it answers the question."""
-    reasons = list(dict.fromkeys([*f.review_reasons, ReasonCode.CHECK_FAILED]))
-    return f.model_copy(update={"review_reasons": reasons, "verifier_notes": " ".join(filter(None, [f.verifier_notes, *doubts]))})
+def _flag_doubts(extracted: list[ExtractedField], doubts: list[tuple[Value, list[str]]]) -> list[ExtractedField]:
+    """`grounded` says whether the quote stands in the report; this says that code could not confirm it answers the question.
+    A doubt stays with its value, or with all of them when that value is no longer there as the model gave it."""
+    values = [f.value for f in extracted]
+
+    def flagged(f: ExtractedField) -> ExtractedField:
+        texts = list(dict.fromkeys(t for value, of_it in doubts if value == f.value or value not in values for t in of_it))
+        if not texts:
+            return f
+        reasons = list(dict.fromkeys([*f.review_reasons, ReasonCode.CHECK_FAILED]))
+        return f.model_copy(update={"review_reasons": reasons, "verifier_notes": " ".join(filter(None, [f.verifier_notes, *texts]))})
+
+    return [flagged(f) for f in extracted]
 
 
 def _flag_excluded_quote(f: ExtractedField, field: FieldDefinition) -> ExtractedField:

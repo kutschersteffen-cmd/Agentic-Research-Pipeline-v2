@@ -30,10 +30,15 @@ NUMERIC_TYPES = {FieldDataType.NUMBER, FieldDataType.CURRENCY_AMOUNT, FieldDataT
 _NUM_RE = re.compile(rf"[(\-−]?\d+(?:[.,'{SPACES}]\d+)*\)?")
 _SIGNED = {p: re.compile(rf"[(\-−]?{whole_numbers(p).pattern}\)?") for p in (True, False)}
 _CURRENCY = re.compile(r"\b(?:USD|EUR|GBP|CHF|JPY|CNY|AUD|CAD)\b|[$€£¥]")
+_WORDS = ["two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"]  # no "one": "one of our"
+_SPELLED = re.compile(rf"\b(?:{'|'.join(_WORDS)})\b", re.IGNORECASE)
 STEM = 7  # letters: "allocated" and "allocation" begin alike
 _COMMON = {"amount", "total", "share", "year", "value", "number", "used", "with"}
 _OPPOSITE = re.compile(r"\b(?:un|in|dis|de|re|non[- ]?|not (?:\w+ )?|nicht )$", re.IGNORECASE)
 _IN_SCALE = re.compile(r"\bin\s+(\S+)", re.I)
+_RULE = re.compile(r"\|\s*:?-{3}")  # the line below a table's headings
+_HAS_A_WORD = re.compile(r"[^\W\d_]{3}")
+_BESIDE_A_NUMBER = re.compile(r"\d[.,]\d+\s*[^\W\d_]+")  # not the "'000 tonnes" of a scale
 _PAREN = re.compile(r"\(([^)]*)\)")
 
 
@@ -54,6 +59,11 @@ def candidates(text: str, plain_space: bool | None = True) -> list[float]:
         return [n for n in candidates(text) if n in apart]
     found = _SIGNED[plain_space].finditer(text)
     return [v for m in found if (v := parse_number(m.group())) is not None]
+
+
+def spelled_out(text: str) -> list[float]:
+    """The small numbers a text writes as a word: "a three-year period", "two times"."""
+    return [float(_WORDS.index(w.casefold()) + 2) for w in _SPELLED.findall(text)]
 
 
 def _line_scale(line: str) -> float | None:
@@ -96,7 +106,7 @@ def check_number_in_span(spec: FieldDefinition, field: ExtractedField, ctx) -> l
     found: list[float] = []
     for c in cits:
         doc = ctx.documents_by_id.get(c.doc_id)
-        found += candidates(c.span_text, spaced_thousands(doc.full_text) if doc else None)
+        found += [*candidates(c.span_text, spaced_thousands(doc.full_text) if doc else None), *spelled_out(c.span_text)]
     ok = any(math.isclose(abs(expected), abs(n), rel_tol=1e-9) for n in found)
     return _result(cid, Severity.BLOCK, CheckOutcome.PASS if ok else CheckOutcome.FAIL,
                    "" if ok else f"value {expected:g} not in grounded span")
@@ -109,7 +119,8 @@ def check_caption_scale(spec: FieldDefinition, field: ExtractedField, ctx) -> li
         return _result(cid, Severity.WARN, na)
     ref = cits[0].table_ref
     ref_text = ref and (ref.unit_note or ref.caption)
-    if ref_text and (factor := _line_scale(f"({ref_text})")) is not None:  # every word a candidate
+    scale_text = _BESIDE_A_NUMBER.sub(" ", ref_text) if ref_text else ""  # the "bn" of "a total of 2.75 bn" belongs to that number
+    if ref_text and (factor := _line_scale(f"({scale_text})")) is not None:  # every word a candidate
         cap = factor, ref_text
     else:
         doc = ctx.documents_by_id.get(cits[0].doc_id)
@@ -147,15 +158,39 @@ def _in_any_form(phrase: str) -> str:
     return f"{first} {last[:STEM]}".strip()
 
 
+def _place_in_table(text: str, start: int, end: int) -> tuple[str, str]:
+    """Of a table written with "|": the heading above the cell that text[start:end] ends in, and the name of its row. A row without
+    a name goes on under the nearest named one above it. Nothing outside such a table."""
+    top = text.rfind("\n", 0, start) + 1
+    column = text[top:end].rstrip("| \n").count("|")
+    lines = [*text[:top].splitlines(), text[top:end]]
+    name = ""
+    while lines and lines[-1].startswith("|"):
+        line = lines.pop()
+        if _RULE.match(line):
+            cells = lines[-1].split("|") if lines else []
+            return cells[column].strip() if column < len(cells) else "", name
+        name = name or next((c.strip() for i, c in enumerate(line.split("|")) if i != column and _HAS_A_WORD.search(c)), "")
+    return "", ""
+
+
+def _heads_the_column(spec: FieldDefinition, heading: str) -> bool:
+    """A heading names the field by a search word that heads few other columns or by all of its name: "Total" or one word of the name,
+    such as "Compensation", heads many."""
+    words = [w for w in telling_words(spec.name) if w.casefold() not in _COMMON]
+    return (says(heading, spec.name) or any(says(heading, k) for k in spec.seed_keywords if len(k) >= STEM and k.casefold() not in _COMMON)
+            or bool(words) and all(says(heading, w[:STEM]) for w in words))
+
+
 def names_another(spec: FieldDefinition, text: str, fields: Iterable[FieldDefinition]) -> str | None:
     """The other numeric field that a text clearly names, by a search word that is no unit or by all of its name; None when the
-    text names this field in any way."""
+    text names this field in any way. A year is only mistaken for another year: "by 90 % by 2050" is no target year of 90."""
     if any(says(text, w) for w in (*map(_in_any_form, spec.seed_keywords), *(w[:STEM] for w in telling_words(spec.name)))):
         return None
     for other in fields:
         name = [w[:STEM] for w in telling_words(other.name) if w.casefold() not in _COMMON]
         searched = [_in_any_form(k) for k in other.seed_keywords if len(k) >= STEM]
-        if other.field_id != spec.field_id and other.data_type in NUMERIC_TYPES and (
+        if other.field_id != spec.field_id and other.data_type in NUMERIC_TYPES and (other.unit == "year") == (spec.unit == "year") and (
                 any(says(text, w) for w in searched) or name and all(says(text, w) for w in name)):
             return other.name
     return None
@@ -170,6 +205,8 @@ def check_row_label(spec: FieldDefinition, field: ExtractedField, ctx) -> list[C
     if doc is None:
         return _result(cid, Severity.WARN, na)
     t, c, form = doc.full_text, cits[0], None
+    if spec.unit == "year" and not c.table_ref and not t[t.rfind("\n", 0, c.char_start) + 1:].startswith("|"):
+        return _result(cid, Severity.WARN, na)  # a sentence says what its year is for, seldom in the words of the field
     if c.table_ref and c.table_ref.row_label:
         line, form = c.table_ref.row_label, STEM  # a sentence says too much for any form of a word to count
     else:
@@ -178,6 +215,14 @@ def check_row_label(spec: FieldDefinition, field: ExtractedField, ctx) -> list[C
             return _result(cid, Severity.WARN, na)
     low, name = line.casefold(), field.object_name or ""  # a row of a site or project table is labelled with the object's name
     of_object = re.findall(r"[^\W\d_]{4,}", name) + re.findall(r"[A-Z]{2}[A-Z0-9]{9}\d", name)  # a bond's row starts with its ISIN
-    if any(says(low, k) for k in spec.seed_keywords) or any(says(low, w[:form]) for w in telling_words(spec.name)) or any(w.casefold() in low for w in of_object):
+    said = f"{low} {c.span_text}"  # the cell can say what it is: "three times base salary"; whose it is only its row says
+    if any(says(said, k) for k in spec.seed_keywords) or any(says(said, w[:form]) for w in telling_words(spec.name)) or any(w.casefold() in low for w in of_object):
         return _result(cid, Severity.WARN, CheckOutcome.PASS)
+    heading, row_name = _place_in_table(t, c.char_start, c.char_end)
+    if c.table_ref and _HAS_A_WORD.search(c.table_ref.row_label or ""):
+        row_name = c.table_ref.row_label
+    for h in filter(None, (c.table_ref and c.table_ref.col_label, heading)):
+        # another row or column can be a part, or another person's: the row has to name the object, or the heading where the row has no name
+        if any(w.casefold() in (row_name or h).casefold() for w in of_object) and _heads_the_column(spec, h):
+            return _result(cid, Severity.WARN, CheckOutcome.PASS)
     return _result(cid, Severity.WARN, CheckOutcome.FAIL, f"row {line.strip()!r} has no label matching {spec.name!r}")

@@ -14,7 +14,7 @@ from dataclasses import dataclass, replace
 from itertools import accumulate
 from pathlib import Path
 
-from arp.checks.numeric import candidates, numbers_in
+from arp.checks.numeric import candidates, numbers_in, spelled_out
 from arp.extraction.fact_rows import Fact, Row, same_value
 from arp.extraction.object_reading import FactDraft, ObjectDraft
 from arp.extraction.page_evidence import page_text
@@ -338,7 +338,7 @@ def _quote_has_value(spec: FieldDefinition, typed: TypedValue, quote: str) -> bo
     if spec.data_type not in NUMERIC:
         return True
     v = typed.value
-    return isinstance(v, (int, float)) and any(math.isclose(abs(v), abs(n), rel_tol=1e-9) for n in candidates(quote))
+    return isinstance(v, (int, float)) and any(math.isclose(abs(v), abs(n), rel_tol=1e-9) for n in (*candidates(quote), *spelled_out(quote)))
 
 
 def _tables_apart(facts: list[Fact], others: list[Fact]) -> list[Fact]:

@@ -8,13 +8,13 @@ from arp.extraction import checked_evidence as ce
 from arp.extraction import confirmed_reading
 from arp.extraction.confirmed_reading import Question, _unfounded_no, read_one
 from arp.extraction.extractor_agent import ExtractionDraft, PeriodValue
-from arp.extraction.field_graph import extract_one_field
+from arp.extraction.field_graph import _flag_doubts, extract_one_field
 from arp.extraction.number_checks import Checked
 from arp.extraction.pipeline import input_settings
 from arp.extraction.printed_numbers import PrintedNumber
 from arp.platform.llm.base import LLMUsage
 from arp.schemas.common import Citation, DocType, DocumentChunk, SourceDocument
-from arp.schemas.datapoints import CheckConfig, FieldDataType, FieldDefinition
+from arp.schemas.datapoints import CheckConfig, ExtractedField, FieldDataType, FieldDefinition
 
 WANTED = "The board of directors oversees the climate strategy of the company twice in every year."
 FILLER = "Our colleagues in many countries enjoyed a cheerful summer party with music and with cake. "
@@ -173,3 +173,30 @@ def test_a_number_with_a_space_between_thousands_is_found_in_the_text(space):
                            year=2025, place=1)
     row = ce._row(Checked(number, 1.0), doc)
     assert row is not None and row.chunk_id.endswith(f":{text.index('71')}")
+
+
+async def test_a_number_written_as_a_word_is_in_the_quote():
+    done, _ = await read(answer(3, "a three-year plan"), field=SCOPE1.model_copy(update={"unit": None}))
+    assert not any("does not contain" in d for d in done.doubts)
+
+
+async def test_a_doubt_stays_with_its_year():
+    both = ExtractionDraft(confidence=0.9, values=[*GOOD.values, *answer(1350, "Scope 1 emissions were 1,200 tCO2e in 2025").values])
+    done, _ = await read(both)
+    assert [value for value, _ in done.doubts_of] == [1350]
+    rows = [ExtractedField(field_id="scope1", field_name="Scope 1", value=v, raw_value_text="", confidence=0.9, value_state="found") for v in (1200.0, 1350.0)]
+    assert [bool(r.review_reasons) for r in _flag_doubts(rows, done.doubts_of)] == [False, True]
+    assert [bool(r.review_reasons) for r in _flag_doubts(rows[:1], done.doubts_of)] == [True]  # its value is gone: nobody knows whose doubt it is
+
+
+async def test_a_quote_from_the_evidence_of_another_field_of_the_call_is_found():
+    cited = answer(1200, "Scope 1 emissions were 1,200 tCO2e in 2025")
+    cited.values[0].citations[0].passage_id = "end"
+
+    async def model(asked):
+        return {"scope1": cited, "board": answer(None)}, LLMUsage()
+
+    questions = [Question(SCOPE1, [passage(0, 500)], []), Question(BOARD, [END], [])]
+    done = await confirmed_reading.read_group(questions, {DOC.doc_id: DOC}, 0.92, model)
+    assert done["scope1"].doubts == []
+    assert [c.chunk_id for c in done["scope1"].evidence] == ["p", "end"]

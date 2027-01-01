@@ -7,7 +7,7 @@ from collections.abc import Mapping
 from functools import lru_cache
 
 from arp.normalise.units import lookup_scale, lookup_unit
-from arp.schemas.common import DocumentChunk, SourceDocument
+from arp.schemas.common import DocType, DocumentChunk, SourceDocument
 from arp.schemas.datapoints import PeriodValue
 
 _COUNTRY = {
@@ -137,15 +137,15 @@ def printed_currency(
         return _unambiguous(sign) if sign else None
     dollars = {_code(m) for t in texts for m in _NAMED_DOLLAR.finditer(t)} | ({report} if report else set())
     cited = [documents.get(c.doc_id) for c in pv.citations]
-    if not dollars & _DOLLARS and cited and all(doc and _proxy_statement(doc.full_text) for doc in cited):
+    if not dollars & _DOLLARS and cited and all(doc and _proxy_statement(doc.full_text, doc.doc_type == DocType.PROXY_DEF14A) for doc in cited):
         return "USD"
     return dollars.pop() if len(dollars) == 1 and dollars <= _DOLLARS else "$"
 
 
 @lru_cache(maxsize=32)
-def _proxy_statement(text: str) -> bool:
+def _proxy_statement(text: str, filed_as_one: bool) -> bool:
     """A proxy statement to the SEC that names no other dollar: item 402 of Regulation S-K has every amount of pay reported in US dollars."""
-    return bool(_FORM_14A.search(text, 0, _COVER_CHARS)) and _codes([_NAMED_DOLLAR], text) <= {"USD"} and not _OTHER_DOLLAR.search(text)
+    return (filed_as_one or bool(_FORM_14A.search(text, 0, _COVER_CHARS))) and _codes([_NAMED_DOLLAR], text) <= {"USD"} and not _OTHER_DOLLAR.search(text)
 
 
 def unit_of_same_label(report: str, page: str) -> tuple[str, str] | None:

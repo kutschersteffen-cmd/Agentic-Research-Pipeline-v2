@@ -257,7 +257,9 @@ def _needs_no_conversion(unit: str, printed: str | None) -> bool:
     """A count takes any unknown unit ("sites"), a year or a multiple only its own spellings; none of them needs a printed unit."""
     if unit == COUNT_UNIT:
         return printed is None or not is_known(printed)
-    return unit in _PLAIN_UNITS and (printed is None or bool(_PLAIN_UNITS[unit].fullmatch(printed)))
+    if unit in _PLAIN_UNITS:
+        return printed is None or bool(_PLAIN_UNITS[unit].fullmatch(printed))
+    return printed is not None and printed.casefold() == unit.casefold() and not is_known(unit)  # "shares" of a field in shares
 
 
 def _canonical(field: FieldDefinition, value: float, pv: PeriodValue, end: date | None, currency: str | None):
@@ -272,7 +274,7 @@ def _canonical(field: FieldDefinition, value: float, pv: PeriodValue, end: date 
     plain_amount = is_money and not _PER_UNIT_FIELD.search(field.name)
     if scale != 1.0 and _EXCEPTION.search(unit_text or "") and not plain_amount:
         raise _CheckFailed(f"{unit_text!r} names an exception; unclear whether the scale applies to {field.name}")
-    base = _in_currency(base, currency if is_money else None)
+    base = _in_currency(base, currency if is_money or base in _OPEN_SIGNS else None)
     src = lookup_unit(base) if base else None
     if src and src.ambiguous:
         raise _CheckFailed(f"ambiguous unit {base!r}")
