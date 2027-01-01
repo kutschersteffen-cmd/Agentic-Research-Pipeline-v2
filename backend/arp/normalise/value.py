@@ -31,9 +31,10 @@ from arp.schemas.datapoints import FieldDataType, FieldDefinition, PeriodValue, 
 from arp.schemas.review import ReasonCode
 
 COUNT_UNIT = "1"
+_OF_SALARY = re.compile(r"(?:%|per\s?cent|percent)\s+of\s+(?:\w+\s+){0,2}salary", re.IGNORECASE)  # "200 % of base salary" is 2 x
 _PLAIN_UNITS = {  # units a report prints in words or not at all: what may stand there; anything else ("days", "shares") waits for a person
     "year": re.compile(r"(?:(?:fiscal|financial|calendar)\s+)?year|FY", re.IGNORECASE),
-    "x": re.compile(r"(?:x|×|times)(?:\s.*)?|(?::|to)\s*1", re.IGNORECASE),  # "times base salary", "303:1"
+    "x": re.compile(rf"(?:x|×|times)(?:\s.*)?|(?::|to)\s*1|{_OF_SALARY.pattern}", re.IGNORECASE),  # "times base salary", "303:1"
 }
 NUMERIC = {FieldDataType.NUMBER, FieldDataType.CURRENCY_AMOUNT, FieldDataType.PERCENTAGE}
 _NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
@@ -282,7 +283,7 @@ def _canonical(field: FieldDefinition, value: float, pv: PeriodValue, end: date 
     if field.unit is None:  # no conversion: only a known factor-1 unit is renamed to its canonical code ("€" -> "EUR")
         return amount, src.canonical if src and src.factor == 1 else base, scale, None
     if _needs_no_conversion(field.unit, base):
-        return amount, field.unit, scale, None
+        return amount / (100 if _OF_SALARY.fullmatch(base or "") else 1), field.unit, scale, None
     if base is None:
         raise _CheckFailed(f"no unit stated or readable in the raw text; cannot convert to {field.unit}")
 
