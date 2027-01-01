@@ -41,12 +41,13 @@ class ChunkRef:
 
 @dataclass(frozen=True)
 class CallRecord:
-    """One `LLMClient.complete_structured` call."""
+    """One `LLMClient.complete_structured` call: of an Argus run (run, attempt, company and role are set), or any other
+    (all four are None)."""
 
-    run_id: str
-    attempt_no: int
-    company_key: str
-    role: str
+    run_id: str | None
+    attempt_no: int | None
+    company_key: str | None
+    role: str | None
     field_id: str | None
     field_ids: list[str]
     system: str
@@ -66,10 +67,13 @@ class CallRecord:
     fallback_from: str | None = None
     retry_no: int = 0
     chunks: Sequence[ChunkRef] = field(default_factory=tuple)
+    step: str | None = None  # the kind of question: module and name of the answer type
+    job_id: int | None = None
+    asked_by: str | None = None  # the user_id of the person the call was made for
 
     @property
-    def stage(self) -> str:
-        return ROLE_STAGE[self.role]
+    def stage(self) -> str | None:
+        return None if self.role is None else ROLE_STAGE[self.role]
 
 
 class TraceRecorder(Protocol):

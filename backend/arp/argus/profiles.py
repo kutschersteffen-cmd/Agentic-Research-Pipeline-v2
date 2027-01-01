@@ -47,6 +47,7 @@ class ProfileSettings(BaseModel):
     adjudicator_model: ModelName | None = None
     fields_per_call: int | None = Field(default=None, ge=2, le=40)
     second_model: SecondModel = None
+    critical_review: bool | None = None
     quote_match: float | None = Field(default=None, ge=0.5, le=1)
     tagged_first: bool | None = None
     vision_model: ModelName | None = None
@@ -78,6 +79,7 @@ class ProfileOverrides(BaseModel):
     adjudicator_model: ModelName | None = None
     fields_per_call: int | None = Field(default=None, ge=2, le=40)
     second_model: SecondModel = None
+    critical_review: bool | None = None
     quote_match: float | None = Field(default=None, ge=0.5, le=1)
     tagged_first: bool | None = None
     vision_model: ModelName | None = None
@@ -150,6 +152,7 @@ class AppSettings(BaseModel):
     pages_per_field: int
     fields_per_call: int
     second_model: SecondModel  # null: on, but off when the model reads what code checked
+    critical_review: bool
     quote_match: float
     tagged_first: bool
     vision_model: str
@@ -173,7 +176,7 @@ def app_settings(settings: Settings, mode: str) -> AppSettings:
         model=s.llm_model, verifier_model=s.llm_verifier_model, adjudicator_model=s.adjudicator_model or s.llm_verifier_model,
         reading=s.evidence_reading, pages_per_field=s.evidence_max_pages,
         fields_per_call=s.checked_fields_per_call,
-        second_model=s.second_model, quote_match=s.grounding_fuzzy_threshold, tagged_first=s.xbrl_facts_enabled,
+        second_model=s.second_model, critical_review=s.critical_review, quote_match=s.grounding_fuzzy_threshold, tagged_first=s.xbrl_facts_enabled,
         vision_model=s.vision_model or s.llm_verifier_model)
 
 
@@ -355,7 +358,7 @@ def _key_overrides(s: ProfileSettings) -> dict:
                   "evidence_reading": s.reading, "evidence_max_pages": s.pages_per_field,
                   "checked_fields_per_call": s.fields_per_call,
                   "llm_verifier_model": s.verifier_model, "adjudicator_model": s.adjudicator_model,
-                  "second_model": s.second_model, "grounding_fuzzy_threshold": s.quote_match, "xbrl_facts_enabled": s.tagged_first,
+                  "second_model": s.second_model, "critical_review": s.critical_review, "grounding_fuzzy_threshold": s.quote_match, "xbrl_facts_enabled": s.tagged_first,
                   "vision_model": s.vision_model}
     if s.reranker not in (None, "off"):
         body |= {"evidence_profile": "rerank", "rerank_model": s.reranker}

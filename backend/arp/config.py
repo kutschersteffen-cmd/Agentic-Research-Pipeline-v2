@@ -450,6 +450,13 @@ class Settings(BaseSettings):
                                           "each naming its own evidence. Code confirms every answer on its own; a doubted one goes to a person. "
                                           "A field the call leaves out, or a failed call, falls back to its own call.")
 
+    critical_review: bool = Field(
+        default=False,
+        description="Opt-in: after the code checks the verifier model sees all values of a company at once, with the schema and the full text of its "
+        "reports. A value it shows to be wrong, with a quote found in the report, goes to review. One call per company, about 0.22 USD per report with "
+        "gemini-helium, the only model measured.",
+    )
+
     # Precision controls
     grounding_fuzzy_threshold: float = Field(
         default=0.92, description="Min normalized similarity for a citation quote to count as grounded."

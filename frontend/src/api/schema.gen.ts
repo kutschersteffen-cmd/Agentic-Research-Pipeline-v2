@@ -9667,6 +9667,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/model-calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Own Calls */
+        get: operations["read_own_calls_api_model_calls_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/model-calls/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Steps */
+        get: operations["read_steps_api_model_calls_steps_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/model-calls/{call_id}": {
         parameters: {
             query?: never;
@@ -22562,7 +22596,7 @@ export interface components {
                 [key: string]: unknown;
             } | unknown[] | null;
             /** Attempt No */
-            attempt_no: number;
+            attempt_no: number | null;
             /** Cache Creation Tokens */
             cache_creation_tokens: number;
             /** Cache Read Tokens */
@@ -22572,7 +22606,7 @@ export interface components {
             /** Chunks */
             chunks: components["schemas"]["CallChunk"][];
             /** Company Id */
-            company_id: string;
+            company_id: string | null;
             /** Configured Model */
             configured_model: string | null;
             /** Cost Usd */
@@ -22592,6 +22626,8 @@ export interface components {
             field_ids: string[];
             /** Input Tokens */
             input_tokens: number;
+            /** Job Id */
+            job_id: number | null;
             /** Model */
             model: string;
             /** Model Revision */
@@ -22609,11 +22645,13 @@ export interface components {
             /** Retry No */
             retry_no: number;
             /** Role */
-            role: string;
+            role: string | null;
             /** Seconds */
             seconds: number;
             /** Stage */
-            stage: string;
+            stage: string | null;
+            /** Step */
+            step: string | null;
             /** System */
             system: string | null;
         };
@@ -22669,10 +22707,63 @@ export interface components {
             /** Stage */
             stage: string;
         };
+        /**
+         * OwnCall
+         * @description A call outside the Argus run trace. Whoever reads the list learns only whether a call is their own, not whose it is.
+         */
+        OwnCall: {
+            /** Call Id */
+            call_id: number;
+            /** Cost Usd */
+            cost_usd: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Failed */
+            failed: boolean;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Job Id */
+            job_id: number | null;
+            /** Mine */
+            mine: boolean;
+            /** Model */
+            model: string;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Provider */
+            provider: string;
+            /** Seconds */
+            seconds: number;
+            /** Step */
+            step: string;
+        };
         /** RunProgress */
         RunProgress: {
             /** Companies */
             companies: components["schemas"]["RunCompanyProgress"][];
+        };
+        /** StepTotals */
+        StepTotals: {
+            /** Calls */
+            calls: number;
+            /** Cost Usd */
+            cost_usd: number | null;
+            /** Failed */
+            failed: number;
+            /** Input Tokens */
+            input_tokens: number;
+            /**
+             * Last At
+             * Format: date-time
+             */
+            last_at: string;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Step */
+            step: string;
         };
         /** CompanyError */
         CompanyError: {
@@ -26746,6 +26837,8 @@ export interface components {
         AppSettings: {
             /** Adjudicator Model */
             adjudicator_model: string;
+            /** Critical Review */
+            critical_review: boolean;
             /** Fields Per Call */
             fields_per_call: number;
             /** Model */
@@ -26823,6 +26916,8 @@ export interface components {
             batch_size?: number | null;
             /** Cost Limit Usd */
             cost_limit_usd?: number | null;
+            /** Critical Review */
+            critical_review?: boolean | null;
             /** Fields Per Call */
             fields_per_call?: number | null;
             /** Mode */
@@ -26866,6 +26961,8 @@ export interface components {
             batch_size: number;
             /** Cost Limit Usd */
             cost_limit_usd: number;
+            /** Critical Review */
+            critical_review?: boolean | null;
             /** Fields Per Call */
             fields_per_call?: number | null;
             /**
@@ -31339,6 +31436,12 @@ export interface components {
              */
             rules: components["schemas"]["LearnedRule"][];
             /**
+             * Schema Notes
+             * @description Where the critical review of the newest run found two readings of the schema.
+             * @default []
+             */
+            schema_notes: components["schemas"]["SchemaNote"][];
+            /**
              * Settled Cases
              * @default 0
              */
@@ -31570,6 +31673,8 @@ export interface components {
             batch_size?: number | null;
             /** Cost Limit Usd */
             cost_limit_usd?: number | null;
+            /** Critical Review */
+            critical_review?: boolean | null;
             /** Fields Per Call */
             fields_per_call?: number | null;
             /** Mode */
@@ -32277,6 +32382,18 @@ export interface components {
         SourceList: {
             /** Sources */
             sources: components["schemas"]["arp__domains__argus__projects__model__Source"][];
+        };
+        /**
+         * SchemaNote
+         * @description A place where the critical review of the newest run found that the schema allows two readings.
+         */
+        SchemaNote: {
+            /** Field Id */
+            field_id: string;
+            /** Text */
+            text: string;
+            /** Values */
+            values: number;
         };
         /**
          * SpecialCaseCount
@@ -42020,6 +42137,8 @@ export interface components {
             checked_fields_per_call?: number | null;
             /** Confidence Review Threshold */
             confidence_review_threshold?: number | null;
+            /** Critical Review */
+            critical_review?: boolean | null;
             /** Evidence Gate Model */
             evidence_gate_model?: string | null;
             /** Evidence Max Chunks */
@@ -69232,6 +69351,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Principal"];
+                };
+            };
+        };
+    };
+    read_own_calls_api_model_calls_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnCall"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_steps_api_model_calls_steps_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepTotals"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

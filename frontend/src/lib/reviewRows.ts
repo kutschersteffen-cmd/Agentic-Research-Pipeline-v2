@@ -23,6 +23,8 @@ export interface ReviewRow {
   confidence: string;
   verifier: "agrees" | "disagrees" | "failed" | "—";
   reason: string;
+  /** What the critical review says is wrong with the value, with page and quote; null when it has no doubt. */
+  finding: string | null;
 }
 
 /** The item's reason codes, from the payload the extraction wrote. */
@@ -34,11 +36,18 @@ const reasonCodes = (item: ReviewItem): string[] => {
 /** A period end as the table shows it: `2025-12-31` is `FY25`. */
 const periodLabel = (end: unknown) => (typeof end === "string" && /^\d{4}/.test(end) ? `FY${end.slice(2, 4)}` : "—");
 
+/** The chip of the values the critical review doubts. */
+export const CRITICAL_REVIEW = "Critical review";
+
+const findingOf = (field: Partial<ExtractedField>): string | null =>
+  field.checks?.find((c) => c.check_id === "critical_review" && c.outcome === "fail")?.detail.replace(/^Critical review: /, "") ?? null;
+
 /** One table line of a review item. */
 export function reviewRow(item: ReviewItem): ReviewRow {
   const p = item.payload;
   const field = (p.field ?? {}) as Partial<ExtractedField>;
   const codes = reasonCodes(item);
+  const finding = findingOf(field);
   const verifier = codes.includes("extraction_failed") ? "failed" : codes.includes("verifier_disagrees") ? "disagrees" : typeof field.verifier_confidence === "number" ? "agrees" : "—";
   const value = valueLabel({ ...field, currency: item.currency } as Pick<ExtractedField, "value" | "value_state" | "unit" | "not_found_reason">);
   return {
@@ -50,15 +59,17 @@ export function reviewRow(item: ReviewItem): ReviewRow {
     value,
     confidence: typeof field.confidence === "number" ? field.confidence.toFixed(2) : "—",
     verifier,
-    reason: codes[0] ? reasonSentence(codes[0]).replace(/\.$/, "") : item.kind === "value" ? "Waits for a person" : item.kind,
+    finding,
+    reason: finding ? "The critical review doubts this value" : codes[0] ? reasonSentence(codes[0]).replace(/\.$/, "") : item.kind === "value" ? "Waits for a person" : item.kind,
   };
 }
 
-/** The one chip a row stands under: what was just decided, a second person's turn, a failed or disputed verifier check, else the
+/** The one chip a row stands under: what was just decided, a second person's turn, a doubt of the critical review, a failed or disputed verifier check, else the
  * reason the app words today (an item that is not a value has no reason, so its kind). Chips of every row add up to `All`. */
 export function reasonChip(r: ReviewRow, decided: boolean): string {
   if (decided) return "Decided";
   if (r.reason === WAITING) return WAITING;
+  if (r.finding) return CRITICAL_REVIEW;
   if (r.verifier === "failed") return "Failed";
   if (r.verifier === "disagrees") return "Verifier disagrees";
   return r.reason === r.item.kind ? ITEM_KIND_LABEL[r.item.kind] : r.reason;
@@ -108,10 +119,12 @@ export const valueHead = (r: ReviewRow) => ({ title: `${r.company}, ${r.field}`,
 /** One line of the Passages list: a quoted passage with the page, chunk and score its citation gave. */
 export interface PassageLine { page: number | null; chunk: string | null; score: number | null; evidence: EvidenceSpan }
 
+/** What the critical review cites against the value comes first. */
 export function passageLines(ctx: ItemContext): PassageLine[] {
   const citations = ctx.value?.citations ?? [];
-  return (ctx.evidence ?? []).map((e) => {
-    const c = citations.find((x) => x.doc_id === e.doc_id && (x.page ?? null) === e.page);
+  const evidence = ctx.evidence ?? [];
+  return [...evidence.filter((e) => e.doubt), ...evidence.filter((e) => !e.doubt)].map((e) => {
+    const c = e.doubt ? undefined : citations.find((x) => x.doc_id === e.doc_id && (x.page ?? null) === e.page);
     return { page: e.page, chunk: c?.passage_id ?? null, score: c?.match_score ?? null, evidence: e };
   });
 }

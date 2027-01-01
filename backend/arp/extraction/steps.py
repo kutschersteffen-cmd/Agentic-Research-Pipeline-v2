@@ -49,6 +49,7 @@ class StepSettings(BaseModel):
     evidence_rerank_top: int | None = Field(default=None, ge=5, le=200)
     extraction_group_size: int | None = Field(default=None, ge=0, le=20)
     checked_fields_per_call: int | None = Field(default=None, ge=2, le=40)
+    critical_review: bool | None = None
     vision_fallback_enabled: bool | None = None
 
     @model_validator(mode="after")
@@ -97,6 +98,7 @@ SETTING_INFO: dict[str, dict] = {
     "evidence_rerank_top": {"label": "Passages the reranker sees", "type": "number", "min": 5, "max": 200, "step": 1, "help": "How many top passages the reranker re-scores before the best go to the extractor."},
     "extraction_group_size": {"label": "Fields per call", "type": "number", "min": 0, "max": 20, "step": 1, "help": "Extract this many non-high-risk fields in one call over their shared evidence; each is still verified on its own. 0 or 1: one call per field."},
     "checked_fields_per_call": {"label": "Most fields per call", "type": "number", "min": 2, "max": 40, "step": 1, "help": "How many fields one call may ask for when the model reads what code checked. Code confirms each answer on its own."},
+    "critical_review": {"label": "Critical review", "type": "bool", "help": "Before release, the verifier model sees all values of a company at once with the full text of its reports. A value it shows to be wrong waits for a person. About 0.22 USD per report."},
     "vision_fallback_enabled": {"label": "Page image check", "type": "bool", "help": "A value whose quote is not found in the text is read off the PDF page image; a match clears the not-grounded flag on non-high-risk fields."},
 }
 
@@ -141,7 +143,7 @@ PROFILES: dict[str, dict] = {
     "custom": {"item": "each field of each company", "settings": {
         "try_tagged": ["xbrl_facts_enabled"], "gather_evidence": ["hybrid_retrieval_enabled", "evidence_max_chunks", "rerank_enabled", "evidence_gate_model"],
         "extract": ["llm_model", "extraction_group_size", "checked_fields_per_call"], "verify": ["second_model", "llm_verifier_model"], "adjudicate": ["llm_verifier_model", "adjudicator_model"],
-        "aggregate": [*_REVIEW, "vision_fallback_enabled", "vision_model"]}},
+        "aggregate": [*_REVIEW, "critical_review", "vision_fallback_enabled", "vision_model"]}},
 }
 PROFILES["transition_plan"] = PROFILES["custom"]  # the preset runs the field pipeline
 

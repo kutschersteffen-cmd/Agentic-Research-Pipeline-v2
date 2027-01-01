@@ -103,7 +103,7 @@ def recorded_settings(params: dict, base: ProfileSettings) -> ProfileSettings:
         "cost_limit_usd": params.get("cost_limit_usd"),
         "reading": used.get("evidence_reading"), "pages_per_field": used.get("evidence_max_pages"),
         "fields_per_call": used.get("checked_fields_per_call"),
-        "second_model": used.get("second_model"), "quote_match": used.get("grounding_fuzzy_threshold"),
+        "second_model": used.get("second_model"), "critical_review": used.get("critical_review"), "quote_match": used.get("grounding_fuzzy_threshold"),
         "tagged_first": used.get("xbrl_facts_enabled"), "vision_model": used.get("vision_model")}
     merged = base.model_dump() | {k: v for k, v in values.items() if v is not None}
     merged["model"] = used.get("llm_model")

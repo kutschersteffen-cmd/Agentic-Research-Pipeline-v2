@@ -4,7 +4,7 @@ import { api } from "../../api/client";
 import { sourceHref } from "../../lib/argusDetail";
 import type { PanelSelection } from "../../lib/contextPanel";
 import { decodeEntities } from "../../lib/entities";
-import { aroundQuote, isTableText, numberInQuote, passageLines, plainTable, type PassageLine } from "../../lib/reviewRows";
+import { CRITICAL_REVIEW, aroundQuote, isTableText, numberInQuote, passageLines, plainTable, type PassageLine } from "../../lib/reviewRows";
 import { ruleSentence } from "../../lib/ruleSentence";
 import type { FieldDefinition, ItemContext, ReviewItem } from "../../types";
 import { ReportAnswers } from "../ReportAnswers";
@@ -61,8 +61,8 @@ function Quote({ text, value }: { text: string; value: unknown }) {
 }
 
 /** The pane for a list of cited passages: the review item's.
- * Supports switching between the marked quote passage and full-document PDF page navigation with zoom and Open PDF in a new window.
- * A quote from a table opens on the page itself: its text alone has lost the columns. */
+ * It opens on the original page with the quote marked, the only evidence; the text ARP read is a press away, and what is left when no
+ * original can be shown. */
 function SourcePane({ lines, value, fullHref }: { lines: PassageLine[]; value: unknown; fullHref: string | null }) {
   const [at, setAt] = useState(0);
   const [zoom, setZoom] = useState(ZOOM.start);
@@ -77,7 +77,7 @@ function SourcePane({ lines, value, fullHref }: { lines: PassageLine[]; value: u
   // Its pages are drawn here only for a PDF with a known page; anything else finds its own page in the original.
   const paged = !!rawUrl && !!line?.page && /\.pdf$/i.test(line.evidence.source_filename ?? "");
   const [noPages, setNoPages] = useState<string | null>(null); // the document whose pages the server could not show
-  const viewMode = chosenView ?? (paged && rawUrl !== noPages && isTableText(line.evidence.quote) ? "pdf" : "passage");
+  const viewMode = chosenView ?? (rawUrl && rawUrl !== noPages ? "pdf" : "passage");
   const [before, after] = line ? aroundQuote(line.evidence) : ["", ""];
   useEffect(() => {
     setPdfPage(line?.page ?? 1);
@@ -98,7 +98,7 @@ function SourcePane({ lines, value, fullHref }: { lines: PassageLine[]; value: u
     width?.observe(box);
     return () => width?.disconnect();
   }, [at, zoom, viewMode]);
-  const citedPages = lines.map((l) => l.page).filter((p): p is number => typeof p === "number" && p > 0);
+  const citedPages = lines.filter((l) => l.evidence.doc_id === line?.evidence.doc_id).map((l) => l.page).filter((p): p is number => typeof p === "number" && p > 0);
   return (
     <section className="rv-source" aria-label="Source">
       <div className="rv-source-bar">
@@ -112,8 +112,8 @@ function SourcePane({ lines, value, fullHref }: { lines: PassageLine[]; value: u
       <div className="rv-source-bar">
         {rawUrl && (
           <span className="seg" role="group" aria-label="Source view">
-            <button type="button" aria-pressed={viewMode === "passage"} onClick={() => setViewMode("passage")}>Passage</button>
             <button type="button" aria-pressed={viewMode === "pdf"} onClick={() => setViewMode("pdf")}>{/\.pdf$/i.test(line?.evidence.source_filename ?? "") ? "Full PDF" : "Original"}</button>
+            <button type="button" aria-pressed={viewMode === "passage"} onClick={() => setViewMode("passage")}>Passage</button>
           </span>
         )}
         {viewMode === "passage" && (
@@ -135,21 +135,24 @@ function SourcePane({ lines, value, fullHref }: { lines: PassageLine[]; value: u
           fitMark
           mark={pdfPage === line?.page ? line?.evidence.quote : undefined}
           value={(pdfPage === line?.page && numberInQuote(line?.evidence.quote ?? "", value)?.text) || undefined}
-          onNoPage={() => setNoPages(rawUrl)}
+          onNoPage={() => pdfPage === line?.page && setNoPages(rawUrl)}
           thumbs={citedPages}
         />
       ) : (
-        <div ref={page} className="rv-page" role="region" aria-label="Page of the report" tabIndex={0} data-box="paper" style={{ fontSize: `${zoom}%` }}>
-          {line ? (
-            <p>
-              {plainTable(before)}{before.endsWith("\n") && "\n"}
-              <mark className="rv-mark"><Quote text={decodeEntities(line.evidence.quote)} value={value} /></mark>
-              {plainTable(after)}
-            </p>
-          ) : (
-            <p className="rv-empty">No passage was cited for this value.</p>
-          )}
-        </div>
+        <>
+          {line && <p className="help-text">This is the text ARP read, not the original page.</p>}
+          <div ref={page} className="rv-page" role="region" aria-label="Page of the report" tabIndex={0} data-box="paper" style={{ fontSize: `${zoom}%` }}>
+            {line ? (
+              <p>
+                {plainTable(before)}{before.endsWith("\n") && "\n"}
+                <mark className="rv-mark"><Quote text={decodeEntities(line.evidence.quote)} value={value} /></mark>
+                {plainTable(after)}
+              </p>
+            ) : (
+              <p className="rv-empty">No passage was cited for this value.</p>
+            )}
+          </div>
+        </>
       )}
       {lines.length > 0 && (
         <div className="rv-passages">
@@ -163,10 +166,10 @@ function SourcePane({ lines, value, fullHref }: { lines: PassageLine[]; value: u
           </div>
           <ul>
             {lines.map((l, i) => (
-              <li key={`${l.evidence.doc_id}/${l.evidence.char_start}`}>
+              <li key={`${l.evidence.doubt ? "doubt/" : ""}${l.evidence.doc_id}/${l.evidence.char_start}`}>
                 <button type="button" aria-current={i === at} title={l.chunk ?? undefined} onClick={() => setAt(i)}>
                   <span>p. {l.page ?? "—"}</span>
-                  <span className="rv-passage-quote">{plainTable(decodeEntities(l.evidence.quote))}</span>
+                  <span className="rv-passage-quote">{l.evidence.doubt && <b>{CRITICAL_REVIEW}: </b>}{plainTable(decodeEntities(l.evidence.quote))}</span>
                   <span>{l.score === null ? "" : l.score.toFixed(2)}</span>
                 </button>
               </li>
@@ -198,10 +201,12 @@ function OverrideForm({ unit, onConfirm, onCancel }: { unit: string | null; onCo
 
 /** The panel head's controls for a value of an Argus run: a note that travels with the decision, Approve, Change, Reject.
  * The note is typed here and read by `onNote`'s owner when the decision is made, so typing never re-publishes the panel. */
-export function ItemHead({ overriding, unit, ready, busy, error, loadFailed, onNote, onDecide, onOpenOverride, onOverride, onCloseOverride }: {
+export function ItemHead({ overriding, unit, finding, ready, busy, error, loadFailed, onNote, onDecide, onOpenOverride, onOverride, onCloseOverride }: {
   overriding: boolean;
   /** The stored unit of the value, which a correction is typed in. */
   unit: string | null;
+  /** What the critical review says is wrong with it. */
+  finding: string | null;
   /** The context is loaded and no decision is in flight. */
   ready: boolean;
   busy: boolean;
@@ -216,6 +221,7 @@ export function ItemHead({ overriding, unit, ready, busy, error, loadFailed, onN
   const [note, setNote] = useState("");
   return (
     <div className="rv-head-controls" data-box="decision">
+      {finding && <section className="rv-finding" aria-label={CRITICAL_REVIEW}><h3>{CRITICAL_REVIEW}</h3><p>{finding}</p></section>}
       <label className="rv-note">Note (optional)
         <textarea maxLength={1000} rows={1} value={note} onChange={(e) => { setNote(e.target.value); onNote(e.target.value); }} />
       </label>

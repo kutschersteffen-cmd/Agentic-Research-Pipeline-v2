@@ -464,6 +464,14 @@
     "flat": true,
     "max_sql": 0
   },
+  "GET /api/model-calls": {
+    "flat": true,
+    "max_sql": 1
+  },
+  "GET /api/model-calls/steps": {
+    "flat": true,
+    "max_sql": 1
+  },
   "GET /api/outputs": {
     "flat": true,
     "max_sql": 4

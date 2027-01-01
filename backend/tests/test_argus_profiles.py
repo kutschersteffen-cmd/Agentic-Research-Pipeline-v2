@@ -13,7 +13,7 @@ from arp.schemas.datapoints import DataPointSchema
 
 KEYS = {"parser": None, "search": None, "reranker": None, "rerank_candidates": None, "verifier_model": None,
         "adjudicator_model": None, "reading": None, "pages_per_field": None,
-        "fields_per_call": None, "second_model": None, "quote_match": None, "tagged_first": None, "vision_model": None}  # spec argus-profile-keys: unset means the app's setting
+        "fields_per_call": None, "second_model": None, "critical_review": None, "quote_match": None, "tagged_first": None, "vision_model": None}  # spec argus-profile-keys: unset means the app's setting
 ALL = {"mode": "normal", "passages_per_field": 12, "batch_size": 0, "send_below_score": 0.6, "model": None, "ocr": "auto",
        "cost_limit_usd": 25, **KEYS}
 OLD = {**ALL, "reading": "passages"}  # the reading whose answers a second model checks
