@@ -128,7 +128,7 @@ def _detail(finding: ReviewFinding, documents: list[SourceDocument], fuzzy: floa
         if cited.grounded:
             place = f"{doc.title}, page {cited.page}" if cited.page else doc.title
             proposed = f" Proposed: {finding.should_be.rstrip('.')}." if finding.should_be.strip() else ""
-            return f'{finding.what_is_wrong} {place}: "{cited.quote}"{proposed}'
+            return f'Critical review: {finding.what_is_wrong} {place}: "{cited.quote}"{proposed}'
     return None
 
 

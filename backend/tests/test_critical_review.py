@@ -19,7 +19,7 @@ from tests.test_extraction_pipeline import _FixedDocSource
 
 TEXT = "Report of the year.\nEligible portfolio 7,000 million, of which allocated 900 million.\n"
 QUOTE = "Eligible portfolio 7,000 million, of which allocated 900 million."
-DETAIL = f'The eligible amount, not the allocated one. Report 2024, page 2: "{QUOTE}" Proposed: 900.'
+DETAIL = f'Critical review: The eligible amount, not the allocated one. Report 2024, page 2: "{QUOTE}" Proposed: 900.'
 
 pytestmark = pytest.mark.usefixtures("pg")
 
@@ -96,7 +96,7 @@ async def test_two_findings_on_a_value_are_one_check(tmp_path, monkeypatch, fake
     both = CriticalReview(findings=[_wrong(ids=("v0", "v0")), _wrong(what="And the wrong year.")])
     rows, _ = await _run(tmp_path, monkeypatch, fake_llm({"CriticalReview": [both]}))
     check, = [c for c in rows["A"].checks if c.check_id == "critical_review"]
-    assert check.detail == f'{DETAIL} And the wrong year. {DETAIL.split(". ", 1)[1]}'
+    assert check.detail == f'{DETAIL} Critical review: And the wrong year. {DETAIL.split(". ", 1)[1]}'
 
 
 @pytest.mark.parametrize("script, length, calls", [
