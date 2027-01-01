@@ -40,6 +40,7 @@ const FUNCTIONS: [call: string, meaning: string][] = [
   ["max(a, b)", "the largest number"],
   ['contains([Field], "word")', "in a condition: the text holds the word, or one of several words"],
   ["year([Date field])", 'the year of a date; write a date as "2030-12-31"'],
+  ['lookup("Table", [Field])', "the value of a reference table for this key; lookup(\"Limit\") for a single value"],
   ["shares([Parts], [Group], [Total])", "the share of each group in the total; the whole last line"],
 ];
 /** The choices a person typed, one per line, without the empty lines. */

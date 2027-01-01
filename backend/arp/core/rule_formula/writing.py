@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 
-from arp.core.rule_formula.tree import YES_NO_CALLS, FormulaField, Tree, by_name
+from arp.core.rule_formula.tree import NO_TABLES, YES_NO_CALLS, FormulaField, FormulaTable, Tree, by_name
 from arp.core.rule_formula.units import Unit, number_text
 
 LEVEL = {"+": 1, "-": 1, "*": 2, "/": 2, "neg": 3, "^": 4}
@@ -27,8 +28,8 @@ class _Writer:
 
     signs: dict[str, str]
 
-    def __init__(self, fields: list[FormulaField]) -> None:
-        self.fields = fields
+    def __init__(self, fields: list[FormulaField], tables: Mapping[str, FormulaTable] = NO_TABLES) -> None:
+        self.fields, self.tables = fields, tables
         self.names = {f.id: f.name for f in fields}
 
     def write(self, node: Tree) -> str:
@@ -56,8 +57,8 @@ class _Writer:
 class _Text(_Writer):
     signs = {"+": "+", "-": "-", "*": "*", "/": "/"}
 
-    def __init__(self, fields: list[FormulaField]) -> None:
-        super().__init__(fields)
+    def __init__(self, fields: list[FormulaField], tables: Mapping[str, FormulaTable] = NO_TABLES) -> None:
+        super().__init__(fields, tables)
         self.named = by_name(fields)
 
     def name(self, field_id: str) -> str:
@@ -101,6 +102,7 @@ class _Text(_Writer):
 
     def call(self, node: Tree) -> str:
         parts = [self.name(node["field"])] if "field" in node else [str(node["n"])] if "n" in node else []
+        parts += [f'"{self.tables[node["table"]].name}"'] if "table" in node else []
         parts += [self.write(a) for a in node.get("args", [])]
         parts += [number_text(node[k]) + unit for k, unit in (("years", ""), ("abs", ""), ("pct", " %")) if k in node]
         parts += [f'"{node["question"]}"'] if "question" in node else []
@@ -168,6 +170,8 @@ class _Sentence(_Writer):
         if call == "abs":
             gap = args[0].get("calc") == "-" and len(args[0]["args"]) == 2
             return f"the gap between {' and '.join(map(self.compared, args[0]['args']))}" if gap else f"the size of {self.inside(args[0], _ALONE)}"
+        if call == "lookup":
+            return " for ".join([self.tables[node["table"]].name, *(self.inside(a, _ALONE) for a in args)])
         if call == "answer":
             return f"the report says yes to “{node['question']}”"
         return self.field_call(node)
@@ -198,14 +202,14 @@ def shown(value: bool | float | str) -> str:
     return ("yes" if value else "no") if isinstance(value, bool) else number_text(value, digits=15)
 
 
-def write(tree: Tree, fields: list[FormulaField]) -> str:
+def write(tree: Tree, fields: list[FormulaField], tables: Mapping[str, FormulaTable] = NO_TABLES) -> str:
     """The formula as text, on one line."""
-    return _Text(fields).write(tree)
+    return _Text(fields, tables).write(tree)
 
 
-def say(tree: Tree, fields: list[FormulaField]) -> str:
+def say(tree: Tree, fields: list[FormulaField], tables: Mapping[str, FormulaTable] = NO_TABLES) -> str:
     """The tree in words, without a capital at the start."""
-    return _Sentence(fields).write(tree)
+    return _Sentence(fields, tables).write(tree)
 
 
 def rule_sentence(test: Tree, only_if: Tree | None, sectors: list[str], fields: list[FormulaField]) -> str:
@@ -213,5 +217,5 @@ def rule_sentence(test: Tree, only_if: Tree | None, sectors: list[str], fields: 
     return text[0].upper() + text[1:] + (f" (only sectors {', '.join(sectors)})" if sectors else "")
 
 
-def at_power(part: Tree, unit: Unit, fields: list[FormulaField]) -> str:
-    return f"{say(part, fields)} is in {unit.short()}. Only numbers without a unit can stand at ^."
+def at_power(part: Tree, unit: Unit, fields: list[FormulaField], tables: Mapping[str, FormulaTable] = NO_TABLES) -> str:
+    return f"{say(part, fields, tables)} is in {unit.short()}. Only numbers without a unit can stand at ^."

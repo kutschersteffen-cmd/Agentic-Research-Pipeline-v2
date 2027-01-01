@@ -294,7 +294,7 @@ def _case_card_for(project: Project, start: CaseStart, args: CaseArgs, question:
     new = NewCase(company_id=company, year=year, body=body, reason=reason)
     return _case_card(project, row, new, name, service.preview_case(project, row.calculation_id, new, run_store, flows),
                       service.results(project, row.calculation_id, year, run_store, flows, company).rows,
-                      compute.body_of(stored, schemas.all_fields()).ways, _notes(said) if said else [])
+                      compute.body_of(stored, schemas.all_fields(), calculation.tables).ways, _notes(said) if said else [])
 
 
 def _fields(values: list[ValueArgs], fields: list[FormulaField], reads: set[str], calculation: str) -> list[FormulaField]:

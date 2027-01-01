@@ -3,11 +3,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from decimal import Decimal
 
 from arp.core.rule_formula.checking import Fact, Facts, Reason, _Evaluation, _Undecided
-from arp.core.rule_formula.tree import FormulaField, Read, Tree, is_number
+from arp.core.rule_formula.tree import KEY_WITH_UNIT, NO_TABLES, FormulaField, FormulaTable, Read, Tree, can_be_key, is_number
 from arp.core.rule_formula.units import number_text
 from arp.core.rule_formula.writing import LEVEL, _Text, shown
 
@@ -57,19 +58,24 @@ class _Line:
 
 
 class _Calculation(_Evaluation):
-    def __init__(self, fields: list[FormulaField], facts: Facts, year: int) -> None:
+    def __init__(self, fields: list[FormulaField], facts: Facts, year: int, tables: Mapping[str, FormulaTable]) -> None:
         super().__init__(fields, facts)
-        self.year = year
+        self.year, self.tables = year, tables
         self.lines: dict[str, _Line] = {}  # by the name of the step
         self.line = _Line()  # the one that is calculated
         self.values: dict[int, Fact] = {}  # id of a node -> its value, for the worked formula
         self.undecided: set[int] = set()  # ids of the conditions that lack a value
         self.given: dict[Read, Fact] = {}  # what each read gave
+        self.rows: dict[int, Read] = {}  # id of a `lookup` -> the row it read
 
     def label(self, read: Read) -> str:
+        if read.table:
+            return " for ".join(filter(None, [self.tables[read.table].name, read.row]))
         return read.label(self.names[read.field_id], self.year)
 
     def in_its_year(self, read: Read) -> Read:
+        if read.table:
+            return read
         year = self.year - read.years_back if read.year is None else read.year
         return Read(read.field_id, all_rows=read.all_rows, year=year)
 
@@ -133,12 +139,22 @@ class _Calculation(_Evaluation):
         return held
 
     def call(self, node: Tree) -> Fact:
+        if node["call"] == "lookup":
+            return self.fact(self.looked_up(node))
         if node["call"] != "value_in":
             return super().call(node)
         year = self.value(node["args"][0]).value
         if year != int(year) or not FIRST_YEAR <= year <= LAST_YEAR:
             raise _Undecided(("no_result", f"{shown(year)} is not a year."))
         return self.fact(Read(node["field"], year=int(year)))
+
+    def looked_up(self, node: Tree) -> Read:
+        """The row of the table: a number is looked up by its text, `2030`."""
+        key = self.value(node["args"][0]) if node["args"] else None
+        if key and not can_be_key(key.unit):
+            raise _Undecided(("no_result", KEY_WITH_UNIT))
+        self.rows[id(node)] = Read(None, table=node["table"], row=key and shown(key.value))
+        return self.rows[id(node)]
 
     def shares(self, node: Tree) -> Parts:
         parts, _, total = node["args"]
@@ -152,10 +168,10 @@ class _Worked(_Text):
     """The formula with the values it was calculated with. What was not looked at, such as the other part of an `if`, is left out."""
 
     signs = {"+": "+", "-": "-", "*": "×", "/": "÷"}
-    functions = ("abs", "min", "max", "year", "about", "contains", "found")  # written as functions of their values
+    functions = ("abs", "min", "max", "year", "about", "contains", "found", "lookup")  # written as functions of their values
 
     def __init__(self, evaluation: _Calculation) -> None:
-        super().__init__(evaluation.fields)
+        super().__init__(evaluation.fields, evaluation.tables)
         self.evaluation, self.values, self.undecided = evaluation, evaluation.values, evaluation.undecided
 
     def line(self, node: Tree) -> str:
@@ -219,6 +235,13 @@ class _Worked(_Text):
             return super().write(node)
         return self.typed(self.values[id(node)].value)
 
+    def call(self, node: Tree) -> str:
+        if node["call"] != "lookup":
+            return super().call(node)
+        read = self.evaluation.rows[id(node)]
+        key = f', "{read.row}"' if read.row else ""
+        return f'lookup("{self.tables[node["table"]].name}"{key}) [{self.typed(self.evaluation.given[read].value)}]'
+
     def name(self, field_id: str) -> str:
         """The value of the field a function reads."""
         read = self.evaluation.in_its_year(Read(field_id))
@@ -242,9 +265,10 @@ def _worked(steps: list[Tree], result: Tree, evaluation: _Calculation) -> str:
     return "\n".join([*lines, text.line(result)])
 
 
-def calculate(tree: Tree, fields: list[FormulaField], facts: Facts, year: int) -> Calculated:
-    """One way, for the year of the result. `facts` gives the rows of a `Read` with its `year`; it may raise `Refused`."""
-    evaluation, last = _Calculation(fields, facts, year), tree["result"]
+def calculate(tree: Tree, fields: list[FormulaField], facts: Facts, year: int, tables: Mapping[str, FormulaTable] = NO_TABLES) -> Calculated:
+    """One way, for the year of the result. `facts` gives the rows of a `Read` with its `year`, or the one row of a table; it may raise
+    `Refused`. `tables`: the reference tables by id, for their names."""
+    evaluation, last = _Calculation(fields, facts, year, tables), tree["result"]
     evaluation.run_steps(tree["steps"])
     try:
         found = evaluation.shares(last) if last.get("call") == "shares" else evaluation.value(last)

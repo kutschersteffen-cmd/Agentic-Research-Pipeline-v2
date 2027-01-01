@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Collection, Iterator
+from collections.abc import Callable, Collection, Iterator, Mapping
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Any, Literal
+
+from arp.core.rule_formula.units import Unit
 
 Tree = dict[str, Any]
 
@@ -33,6 +35,50 @@ class FormulaField:
         if found is None:
             raise FormulaError(f"“{text}” is not a choice of {self.name}.")
         return found
+
+
+@dataclass(frozen=True)
+class TableRow:
+    key: str | None
+    value: float | str
+    source: str
+
+
+@dataclass(frozen=True)
+class FormulaTable:
+    """The newest released version of a reference table, as `lookup` reads it."""
+
+    id: str
+    name: str
+    key_name: str | None  # None: a single value, without keys
+    kind: Literal["number", "text"]
+    unit: str | None
+    version: int
+    rows: Mapping[str, TableRow]  # by `table_key`
+
+    def row(self, key: str | None) -> TableRow | None:
+        return self.rows.get(table_key(key))
+
+
+NO_TABLES: Mapping[str, FormulaTable] = {}
+
+
+def table_key(key: str | None) -> str:
+    """How keys are compared: without regard to capitals and outer spaces. A single value stands at the empty key."""
+    return (key or "").strip().casefold()
+
+
+KEY_WITH_UNIT = "A key is a text or a number without a unit."
+
+
+def can_be_key(unit: Unit | None) -> bool:
+    """A number with a unit cannot: 5 GWh is calculated with as 5,000 MWh, so nobody could say which row it means. Years stay as they are."""
+    return unit is None or unit.parts.keys() <= {"year", "years"}
+
+
+def as_field(table: FormulaTable) -> FormulaField:
+    """The table as far as kinds and units go: what `lookup` gives is like a field of that kind and unit."""
+    return FormulaField(table.id, table.name, table.kind, table.unit)
 
 
 class FormulaError(ValueError):
@@ -85,13 +131,15 @@ def walk(node: Tree) -> Iterator[Tree]:
 
 @dataclass(frozen=True)
 class Read:
-    """One value a formula needs: a field's, or the report's answer to a question. `key` names it in the examples of a rule."""
+    """One value a formula needs: a field's, one of a reference table, or the report's answer to a question. `key` names it in the examples of a rule."""
 
     field_id: str | None
     years_back: int = 0
     all_rows: bool = False
     question: str | None = None
     year: int | None = None  # a calculation names the year itself
+    table: str | None = None  # `lookup`: the id of the table, and `row` the key
+    row: str | None = None
     dated: bool = field(default=False, compare=False)  # the formula reads an earlier year too, so a row without a period will not do
 
     @property

@@ -41,6 +41,7 @@ from arp.db.fields import SchemaRegistry
 from arp.domains.argus.calculations import chat as _calculation_chat
 from arp.domains.argus.calculations.agent import CALCULATION_CAPABILITIES
 from arp.domains.argus.calculations.step import after_run_or_decision as queue_calculations
+from arp.domains.argus.calculations.step import calculations_with_table, recalculate_table
 from arp.domains.argus.projects.datasets import all_datasets
 from arp.domains.argus.projects.gaps import list_gaps
 from arp.domains.argus.projects.model import Source as ProjectSource
@@ -166,7 +167,9 @@ __all__ = [
     "list_gaps",
     "list_projects",
     "project_results",
+    "calculations_with_table",
     "queue_calculations",
+    "recalculate_table",
     "queue_for_review",
     "read_values",
     "refresh_or_run",

@@ -22,6 +22,7 @@ from arp.domains.argus.calculations.fields import ProjectSchemas, can_be_calcula
 from arp.domains.argus.calculations.model import Calculation, Cell, OwnCase, Result, read_way
 from arp.domains.argus.calculations.objects import fits, is_object_row, row_of
 from arp.domains.argus.calculations.solve import objects_for, parts_for, solve
+from arp.domains.argus.calculations.tables import Released
 from arp.domains.argus.calculations.views import (
     Body,
     CalculationCase,
@@ -34,6 +35,7 @@ from arp.domains.argus.calculations.views import (
     DecideSuggestion,
     InputCoverage,
     InputView,
+    LookedUpView,
     NewCase,
     ObjectView,
     Queued,
@@ -72,7 +74,8 @@ def _view_of(company_id: str, year: int, r: dict, released_value: bool | float |
              open_case: str | None = None) -> ResultView:
     return ResultView(
         company_id=company_id, year=year, state=r["state"], value=r["value"], unit=r["unit"], reason=r["reason"], way=r["way"], worked=r["worked"],
-        parts=[ShareView(**s) for s in r["parts"]] if r["parts"] else None, inputs=[InputView(**i) for i in r["inputs"]], objects=[ObjectView(**o) for o in r.get("objects", [])], printed=r["printed"],
+        parts=[ShareView(**s) for s in r["parts"]] if r["parts"] else None, inputs=[InputView(**i) for i in r["inputs"]], objects=[ObjectView(**o) for o in r.get("objects", [])],
+        tables=[LookedUpView(**t) for t in r.get("tables", [])], printed=r["printed"],
         printed_unit=r.get("printed_unit"), gap=r["gap"], case_id=case_id, open_case=open_case, released_value=released_value)
 
 
@@ -127,9 +130,9 @@ def create(project: Project, field_id: str, addon_id: str | None, by: str, setti
 
 
 def _calculation_view(project: Project, row: store.Row, schemas: ProjectSchemas, run_store: RunStore | None, flows: FlowStore | None) -> CalculationView:
-    fields = schemas.all_fields()
+    fields, tables = schemas.all_fields(), Released()
     versions = store.versions(row.calculation_id)
-    released = next((compute.body_of(body, fields) for number, body, _, _ in versions if number == row.released_version), None)
+    released = next((compute.body_of(body, fields, tables) for number, body, _, _ in versions if number == row.released_version), None)
     draft = Body.model_validate(row.draft) if row.draft else None
     shown = draft or released
     years: list[int] = []
@@ -148,7 +151,7 @@ def _calculation_view(project: Project, row: store.Row, schemas: ProjectSchemas,
     return CalculationView(
         calculation_id=row.calculation_id, rev=row.rev, name=row.name, unit=_unit_of(schemas, row.field_id), released=released, draft=draft,
         suggestion=Body.model_validate(row.suggestion) if row.suggestion else None,
-        versions=[Version(version=n, body=compute.body_of(b, fields), released_by=by, released_at=at.isoformat()) for n, b, by, at in versions],
+        versions=[Version(version=n, body=compute.body_of(b, fields, tables), released_by=by, released_at=at.isoformat()) for n, b, by, at in versions],
         years=years, inputs=coverage)
 
 

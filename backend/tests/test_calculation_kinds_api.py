@@ -55,10 +55,10 @@ class Project:
         error = r.json()["errors"][0]
         return {"error": error and error["message"], **{x["company_id"]: x for x in r.json()["rows"]}}
 
-    def release(self, name: str, formula: str) -> str:
+    def release(self, name: str, *ways: str) -> str:
         made = self.calculation(name)
         at = f"{CALC}/{made['calculation_id']}"
-        saved = self.client.put(f"{at}/draft", json={"rev": made["rev"], "body": {"ways": [formula]}})
+        saved = self.client.put(f"{at}/draft", json={"rev": made["rev"], "body": {"ways": ways}})
         assert self.client.post(f"{at}/release", json={"rev": saved.json()["rev"]}).status_code == 200
         self.step()
         return at

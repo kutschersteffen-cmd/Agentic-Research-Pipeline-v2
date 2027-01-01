@@ -21,9 +21,11 @@ from arp.platform.hooks import (
     register_preset_provider,
     register_query_terms_provider,
     register_read_context,
+    register_reference_tables,
     register_rfp_case_studies,
     register_rfp_figures,
     register_schema_provider,
+    register_table_reader,
     register_theme_tracker,
 )
 from arp.platform.semantic.actions import ActionKind, register_action_executor
@@ -80,6 +82,8 @@ def wire() -> None:
     register_exposure_sync(rd_lab.sync_after_finish)
     register_calculation_trigger(argus.queue_calculations)
     register_read_context(argus.calculation_read_args)
+    register_reference_tables(transition.released_tables)
+    register_table_reader("argus", argus.calculations_with_table, argus.recalculate_table)
     register_query_terms_provider(rd_lab.tracked_query_groups)
     register_portfolio_emissions_provider(data_hub.portfolio_summary.portfolio_emissions)
     register_semantic_adapters(

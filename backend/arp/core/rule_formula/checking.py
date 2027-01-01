@@ -4,12 +4,22 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Callable, Collection, Iterable
+from collections.abc import Callable, Collection, Iterable, Mapping
 from contextlib import suppress
 from dataclasses import dataclass, replace
 from typing import Any, Literal
 
-from arp.core.rule_formula.tree import FormulaField, Read, Tree, compared_over_years, full_date, is_number, reads, reads_of
+from arp.core.rule_formula.tree import (
+    FormulaField,
+    FormulaTable,
+    Read,
+    Tree,
+    compared_over_years,
+    full_date,
+    is_number,
+    reads,
+    reads_of,
+)
 from arp.core.rule_formula.units import Unit, fit, read_unit, times
 from arp.core.rule_formula.writing import at_power, shown
 
@@ -85,6 +95,8 @@ def _calculate(sign: str, a: float, b: float) -> float:
 
 
 class _Evaluation:
+    tables: Mapping[str, FormulaTable] = {}  # by id, where the place has `lookup`
+
     def __init__(self, fields: list[FormulaField], facts: Facts, over_years: Collection[str] = ()) -> None:
         self.fields = fields
         self.names = {f.id: f.name for f in fields}
@@ -179,7 +191,7 @@ class _Evaluation:
         if sign == "^":
             for part, fact in zip(node["args"], (first, *rest), strict=True):
                 if fact.unit and fact.unit.parts:
-                    raise _Undecided(("units_differ", at_power(part, fact.unit, self.fields)))
+                    raise _Undecided(("units_differ", at_power(part, fact.unit, self.fields, self.tables)))
             return Fact(_calculate(sign, first.value, rest[0].value), first.unit and Unit())
         for other in rest:
             unit = self.joint_unit(first, other) if sign in "+-" else times(first.unit, other.unit, 1 if sign == "*" else -1)

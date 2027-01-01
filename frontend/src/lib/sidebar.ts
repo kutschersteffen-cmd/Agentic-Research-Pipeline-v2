@@ -63,6 +63,7 @@ export const DESIGN_STUDIO_GROUPS: SidebarGroup[] = [
     title: "Design Studio",
     links: [
       ["#/transition/reference", "Reference Library"],
+      ["#/transition/tables", "Reference Tables"],
       ["#/transition/workbench", "Schema Workbench"],
       ["#/transitionBarrier", "Transition Barriers"],
       ["#/transition/plans", "Plan Assessments"],

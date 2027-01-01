@@ -5,11 +5,35 @@ field holds (a number, yes or no, a text or shares), and the lines before it are
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from typing import Any, NamedTuple
 
-from arp.core.rule_formula.reading import ELSEWHERE, MAX_CHARACTERS, USAGE, _Kind, _KindCheck, _Node, _Parser, _resolve, _too_deep
-from arp.core.rule_formula.tree import TOO_LONG, FormulaError, FormulaField, Tree, by_name, misfit, walk
+from arp.core.rule_formula.reading import (
+    ELSEWHERE,
+    LOOKUP,
+    MAX_CHARACTERS,
+    USAGE,
+    _Kind,
+    _KindCheck,
+    _Node,
+    _Parser,
+    _resolve,
+    _too_deep,
+)
+from arp.core.rule_formula.tree import (
+    KEY_WITH_UNIT,
+    NO_TABLES,
+    TOO_LONG,
+    FormulaError,
+    FormulaField,
+    FormulaTable,
+    Tree,
+    as_field,
+    by_name,
+    can_be_key,
+    misfit,
+    walk,
+)
 from arp.core.rule_formula.units import Unit, fit
 from arp.core.rule_formula.writing import write
 
@@ -41,12 +65,16 @@ class _LineParser(_Parser):
     usage = USAGE | {
         "value_in": "Write value_in([Field], [Base year]).",
         "shares": "Write shares([Parts], [Group], [Total]).",
+        "lookup": LOOKUP,
     }
-    elsewhere = ELSEWHERE | {"falls", "rises"}
+    elsewhere = ELSEWHERE - {"lookup"} | {"falls", "rises"}
 
     def call_parts(self, name: str, args: list[_Node], percent: bool) -> dict[str, Any] | None:
         if name == "value_in":
             return {"field": args[0]["field"], "args": args[1:]} if len(args) == 2 and set(args[0]) == {"field"} else None
+        if name == "lookup":
+            named = 1 <= len(args) <= 2 and set(args[0]) == {"value"} and isinstance(args[0]["value"], str)
+            return {"table": args[0]["value"], "args": args[1:]} if named else None
         if name == "shares":
             if len(args) != 3 or any(set(a) != {"field"} for a in args):
                 return None
@@ -86,10 +114,10 @@ def _check_calls(line: _Node, *, last: bool) -> None:
 
 
 class _Names:
-    """Puts field ids, the steps written so far and the group list in place of the typed names."""
+    """Puts field ids, the steps written so far, the group list and the reference tables in place of the typed names."""
 
-    def __init__(self, fields: list[FormulaField], group: str | None) -> None:
-        self.named, self.ids, self.group = by_name(fields), {f.id for f in fields}, group
+    def __init__(self, fields: list[FormulaField], group: str | None, tables: Mapping[str, FormulaTable]) -> None:
+        self.named, self.ids, self.group, self.tables = by_name(fields), {f.id for f in fields}, group, tables
         self.steps: dict[str, str] = {}  # in small letters -> as its own line writes it
 
     def add_step(self, line: _Line) -> None:
@@ -104,6 +132,8 @@ class _Names:
                 if self.group is None or node["group"].casefold() != self.group.casefold():
                     raise FormulaError(_LineParser.usage["shares"], node.span)
                 node["group"] = self.group
+            elif "table" in node:
+                node["table"] = self.table(node)
             elif "field" in node and (step := self.steps.get(node["field"].casefold())):
                 if "call" in node:  # a step has no other years and no rows
                     raise FormulaError(_LineParser.usage[node["call"]], node.span)
@@ -112,13 +142,25 @@ class _Names:
             elif "field" in node:
                 _resolve(node, self.named, self.ids)
 
+    def table(self, node: _Node) -> str:
+        """The id of the table a `lookup` names; whether it takes a key is part of its name's meaning."""
+        typed = node["table"].strip()
+        found = next((t for t in self.tables.values() if t.name.casefold() == typed.casefold()), None)
+        if found is None:
+            raise FormulaError(f"There is no released table “{typed}”.", node.span)
+        if node["args"] and not found.key_name:
+            raise FormulaError(f'“{found.name}” is a single value. Write lookup("{found.name}").', node.span)
+        if found.key_name and not node["args"]:
+            raise FormulaError(f'“{found.name}” needs a key. Write lookup("{found.name}", key).', node.span)
+        return found.id
+
 
 class _CalculationCheck(_KindCheck):
     """Kinds and units of a calculation, line by line; `steps` holds the formula and the kind of each line before."""
 
-    def __init__(self, fields: list[FormulaField], result: FormulaField, unit_of: UnitOf | None) -> None:
+    def __init__(self, fields: list[FormulaField], result: FormulaField, unit_of: UnitOf | None, tables: Mapping[str, FormulaTable]) -> None:
         super().__init__(fields)
-        self.result = result
+        self.result, self.tables = result, tables
         self.unit_of = unit_of or super().unit_of
         self.steps: dict[str, tuple[_Node, _Kind]] = {}
 
@@ -137,11 +179,22 @@ class _CalculationCheck(_KindCheck):
     def call(self, node: _Node) -> _Kind:
         if node["call"] == "value_in" and self.kind_of(node["args"][0]).kind != "number":
             raise FormulaError(_LineParser.usage["value_in"], node.span)
+        if node["call"] == "lookup":
+            return self.looked_up(node)
         if node["call"] == "shares":
             parts, _, total = node["args"]
             self.same_unit(node, parts, self.kind_of(parts).unit, total, self.kind_of(total).unit)
             return _Kind("text")
         return super().call(node)
+
+    def looked_up(self, node: _Node) -> _Kind:
+        for key in map(self.kind_of, node["args"]):
+            if key.kind == "yes_no":
+                raise FormulaError(LOOKUP, node.span)
+            if not can_be_key(key.unit):
+                raise FormulaError(KEY_WITH_UNIT, node.span)
+        table = self.tables[node["table"]]
+        return _Kind("text") if table.kind == "text" else _Kind("number", self.unit_of(as_field(table)))
 
     def last_line(self, line: _Node) -> None:
         """The last line gives what the result field holds."""
@@ -173,9 +226,11 @@ def result_unit_differs(is_in: Unit, wanted: Unit) -> str:
     return f"The result is in {is_in.short()}, not in {wanted.short()}."
 
 
-def parse_calculation(text: str, fields: list[FormulaField], result: FormulaField, group: str | None = None, unit_of: UnitOf | None = None) -> Tree:
+def parse_calculation(text: str, fields: list[FormulaField], result: FormulaField, group: str | None = None, unit_of: UnitOf | None = None,
+                      tables: Mapping[str, FormulaTable] = NO_TABLES) -> Tree:
     """The tree of one way to calculate `result`; raises `FormulaError` with the one mistake to show, in the order of `parse`.
-    `group` is the name of the calculation's group list. `unit_of` gives a field's unit when values are converted before they are calculated with."""
+    `group` is the name of the calculation's group list. `unit_of` gives a field's unit when values are converted before they are calculated with.
+    `tables`: the released reference tables by id, for `lookup`."""
     if not text.strip():
         raise FormulaError(EMPTY)
     if len(text) > MAX_CHARACTERS:
@@ -187,7 +242,7 @@ def parse_calculation(text: str, fields: list[FormulaField], result: FormulaFiel
         if _too_deep(formula):
             raise FormulaError(TOO_LONG, (line.start, line.end))
         _check_calls(formula, last=formula is last)
-    names, check = _Names(fields, group), _CalculationCheck(fields, result, unit_of)
+    names, check = _Names(fields, group, tables), _CalculationCheck(fields, result, unit_of, tables)
     for line, formula in steps:
         names.resolve(formula)
         names.add_step(line)
@@ -198,6 +253,6 @@ def parse_calculation(text: str, fields: list[FormulaField], result: FormulaFiel
     return {"steps": [{"name": line.name, "formula": formula} for line, formula in steps], "result": last}
 
 
-def write_calculation(tree: Tree, fields: list[FormulaField]) -> str:
+def write_calculation(tree: Tree, fields: list[FormulaField], tables: Mapping[str, FormulaTable] = NO_TABLES) -> str:
     """The calculation as text, one line per step."""
-    return "\n".join([*(f"{step['name']} = {write(step['formula'], fields)}" for step in tree["steps"]), write(tree["result"], fields)])
+    return "\n".join([*(f"{step['name']} = {write(step['formula'], fields, tables)}" for step in tree["steps"]), write(tree["result"], fields, tables)])

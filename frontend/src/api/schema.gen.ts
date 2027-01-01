@@ -10920,6 +10920,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reference-tables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Tables */
+        get: operations["list_tables_api_reference_tables_get"];
+        put?: never;
+        /** Create Table */
+        post: operations["create_table_api_reference_tables_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reference-tables/{table_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Table */
+        get: operations["get_table_api_reference_tables__table_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reference-tables/{table_id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Draft */
+        put: operations["save_draft_api_reference_tables__table_id__draft_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reference-tables/{table_id}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Release Table */
+        post: operations["release_table_api_reference_tables__table_id__release_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/refine/documents": {
         parameters: {
             query?: never;
@@ -28927,6 +28996,21 @@ export interface components {
             /** Year */
             year: number;
         };
+        /** LookedUpView */
+        LookedUpView: {
+            /** Key */
+            key: string | null;
+            /** Source */
+            source: string;
+            /** Table */
+            table: string;
+            /** Unit */
+            unit: string | null;
+            /** Value */
+            value: number | string;
+            /** Version */
+            version: number;
+        };
         /** NewCalculation */
         NewCalculation: {
             /** Addon Id */
@@ -29009,6 +29093,11 @@ export interface components {
              * @enum {string}
              */
             state: "refused" | "missing" | "check" | "waiting" | "calculated";
+            /**
+             * Tables
+             * @description The rows of reference tables the result was made with.
+             */
+            tables?: components["schemas"]["LookedUpView"][];
             /** Unit */
             unit: string | null;
             /** Value */
@@ -42315,6 +42404,101 @@ export interface components {
             title: string;
             /** Workflow */
             workflow: string[];
+        };
+        /** ReferenceRow */
+        ReferenceRow: {
+            /** Key */
+            key?: string | null;
+            /**
+             * Source
+             * @default
+             */
+            source: string;
+            /**
+             * Value
+             * @description A number, or a text in a table of texts.
+             */
+            value?: boolean | number | string | null;
+        };
+        /** ReleaseTable */
+        ReleaseTable: {
+            /** Rev */
+            rev: number;
+        };
+        /** SaveTable */
+        SaveTable: {
+            body: components["schemas"]["TableBody"] | null;
+            /** Rev */
+            rev: number;
+        };
+        /** TableBody */
+        TableBody: {
+            /**
+             * Key Name
+             * @description Null for a table that is a single value.
+             */
+            key_name?: string | null;
+            /** Name */
+            name: string;
+            /** Rows */
+            rows: components["schemas"]["ReferenceRow"][];
+            /** Unit */
+            unit?: string | null;
+            /**
+             * Value Kind
+             * @enum {string}
+             */
+            value_kind: "number" | "text";
+        };
+        /** TableLine */
+        TableLine: {
+            /** Has Draft */
+            has_draft: boolean;
+            /** Key Name */
+            key_name: string | null;
+            /** Name */
+            name: string;
+            /** Rows */
+            rows: number;
+            /** Table Id */
+            table_id: string;
+            /** Unit */
+            unit: string | null;
+            /**
+             * Value Kind
+             * @enum {string}
+             */
+            value_kind: "number" | "text";
+            /** Version */
+            version: number | null;
+        };
+        /** TableList */
+        TableList: {
+            /** Tables */
+            tables: components["schemas"]["TableLine"][];
+        };
+        /** TableVersion */
+        TableVersion: {
+            body: components["schemas"]["TableBody"];
+            /** Released At */
+            released_at: string;
+            /** Released By */
+            released_by: string;
+            /** Version */
+            version: number;
+        };
+        /** TableView */
+        TableView: {
+            draft: components["schemas"]["TableBody"] | null;
+            released: components["schemas"]["TableBody"] | null;
+            /** Rev */
+            rev: number;
+            /** Table Id */
+            table_id: string;
+            /** Used By */
+            used_by: string[];
+            /** Versions */
+            versions: components["schemas"]["TableVersion"][];
         };
         /**
          * FormulaDraft
@@ -72161,6 +72345,160 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CascadeCompany"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_tables_api_reference_tables_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableList"];
+                };
+            };
+        };
+    };
+    create_table_api_reference_tables_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TableBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_table_api_reference_tables__table_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                table_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_draft_api_reference_tables__table_id__draft_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                table_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveTable"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableView"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    release_table_api_reference_tables__table_id__release_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                table_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReleaseTable"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableView"];
                 };
             };
             /** @description Validation Error */

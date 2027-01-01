@@ -33705,6 +33705,65 @@
     "title": "InputView",
     "type": "object"
    },
+   "LookedUpView": {
+    "properties": {
+     "key": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Key"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     },
+     "table": {
+      "title": "Table",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "string"
+       }
+      ],
+      "title": "Value"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "table",
+     "version",
+     "key",
+     "value",
+     "unit",
+     "source"
+    ],
+    "title": "LookedUpView",
+    "type": "object"
+   },
    "NewCalculation": {
     "additionalProperties": false,
     "properties": {
@@ -33963,6 +34022,14 @@
       ],
       "title": "State",
       "type": "string"
+     },
+     "tables": {
+      "description": "The rows of reference tables the result was made with.",
+      "items": {
+       "$ref": "#/components/schemas/LookedUpView"
+      },
+      "title": "Tables",
+      "type": "array"
      },
      "unit": {
       "anyOf": [
@@ -72206,6 +72273,319 @@
      "pitfalls"
     ],
     "title": "StandardGuide",
+    "type": "object"
+   },
+   "ReferenceRow": {
+    "properties": {
+     "key": {
+      "anyOf": [
+       {
+        "maxLength": 100,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Key"
+     },
+     "source": {
+      "default": "",
+      "maxLength": 300,
+      "title": "Source",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "maxLength": 300,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "A number, or a text in a table of texts.",
+      "title": "Value"
+     }
+    },
+    "title": "ReferenceRow",
+    "type": "object"
+   },
+   "ReleaseTable": {
+    "properties": {
+     "rev": {
+      "title": "Rev",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "rev"
+    ],
+    "title": "ReleaseTable",
+    "type": "object"
+   },
+   "SaveTable": {
+    "properties": {
+     "body": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/TableBody"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "rev": {
+      "title": "Rev",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "rev",
+     "body"
+    ],
+    "title": "SaveTable",
+    "type": "object"
+   },
+   "TableBody": {
+    "properties": {
+     "key_name": {
+      "anyOf": [
+       {
+        "maxLength": 60,
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Null for a table that is a single value.",
+      "title": "Key Name"
+     },
+     "name": {
+      "maxLength": 60,
+      "minLength": 1,
+      "pattern": "^[^\"\\r\\n]*$",
+      "title": "Name",
+      "type": "string"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/ReferenceRow"
+      },
+      "maxItems": 2000,
+      "minItems": 1,
+      "title": "Rows",
+      "type": "array"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "maxLength": 60,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value_kind": {
+      "enum": [
+       "number",
+       "text"
+      ],
+      "title": "Value Kind",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "value_kind",
+     "rows"
+    ],
+    "title": "TableBody",
+    "type": "object"
+   },
+   "TableLine": {
+    "properties": {
+     "has_draft": {
+      "title": "Has Draft",
+      "type": "boolean"
+     },
+     "key_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Key Name"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "rows": {
+      "title": "Rows",
+      "type": "integer"
+     },
+     "table_id": {
+      "title": "Table Id",
+      "type": "string"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "value_kind": {
+      "enum": [
+       "number",
+       "text"
+      ],
+      "title": "Value Kind",
+      "type": "string"
+     },
+     "version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Version"
+     }
+    },
+    "required": [
+     "table_id",
+     "name",
+     "key_name",
+     "value_kind",
+     "unit",
+     "version",
+     "rows",
+     "has_draft"
+    ],
+    "title": "TableLine",
+    "type": "object"
+   },
+   "TableList": {
+    "properties": {
+     "tables": {
+      "items": {
+       "$ref": "#/components/schemas/TableLine"
+      },
+      "title": "Tables",
+      "type": "array"
+     }
+    },
+    "required": [
+     "tables"
+    ],
+    "title": "TableList",
+    "type": "object"
+   },
+   "TableVersion": {
+    "properties": {
+     "body": {
+      "$ref": "#/components/schemas/TableBody"
+     },
+     "released_at": {
+      "title": "Released At",
+      "type": "string"
+     },
+     "released_by": {
+      "title": "Released By",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "version",
+     "body",
+     "released_by",
+     "released_at"
+    ],
+    "title": "TableVersion",
+    "type": "object"
+   },
+   "TableView": {
+    "properties": {
+     "draft": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/TableBody"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "released": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/TableBody"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "rev": {
+      "title": "Rev",
+      "type": "integer"
+     },
+     "table_id": {
+      "title": "Table Id",
+      "type": "string"
+     },
+     "used_by": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Used By",
+      "type": "array"
+     },
+     "versions": {
+      "items": {
+       "$ref": "#/components/schemas/TableVersion"
+      },
+      "title": "Versions",
+      "type": "array"
+     }
+    },
+    "required": [
+     "table_id",
+     "rev",
+     "released",
+     "draft",
+     "versions",
+     "used_by"
+    ],
+    "title": "TableView",
     "type": "object"
    },
    "FormulaDraft": {
@@ -128293,6 +128673,220 @@
     "summary": "List Universe Source Companies",
     "tags": [
      "rd-lab"
+    ]
+   }
+  },
+  "/api/reference-tables": {
+   "get": {
+    "operationId": "list_tables_api_reference_tables_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TableList"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Tables",
+    "tags": [
+     "design-studio"
+    ]
+   },
+   "post": {
+    "operationId": "create_table_api_reference_tables_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TableBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TableView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Create Table",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/reference-tables/{table_id}": {
+   "get": {
+    "operationId": "get_table_api_reference_tables__table_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "table_id",
+      "required": true,
+      "schema": {
+       "title": "Table Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TableView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Get Table",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/reference-tables/{table_id}/draft": {
+   "put": {
+    "operationId": "save_draft_api_reference_tables__table_id__draft_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "table_id",
+      "required": true,
+      "schema": {
+       "title": "Table Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SaveTable"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/TableView"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "title": "Response Save Draft Api Reference Tables  Table Id  Draft Put"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Save Draft",
+    "tags": [
+     "design-studio"
+    ]
+   }
+  },
+  "/api/reference-tables/{table_id}/release": {
+   "post": {
+    "operationId": "release_table_api_reference_tables__table_id__release_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "table_id",
+      "required": true,
+      "schema": {
+       "title": "Table Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReleaseTable"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TableView"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Release Table",
+    "tags": [
+     "design-studio"
     ]
    }
   },

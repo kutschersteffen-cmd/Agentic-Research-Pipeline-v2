@@ -109,6 +109,15 @@ class ShareView(BaseModel):
     share: float
 
 
+class LookedUpView(BaseModel):
+    table: str
+    version: int
+    key: str | None
+    value: float | str
+    unit: str | None
+    source: str
+
+
 class ResultView(BaseModel):
     company_id: str
     year: int
@@ -121,6 +130,7 @@ class ResultView(BaseModel):
     worked: str | None
     inputs: list[InputView]
     objects: list[ObjectView] = Field(default_factory=list, description="For each object type the way reads: the options and the object read.")
+    tables: list[LookedUpView] = Field(default_factory=list, description="The rows of reference tables the result was made with.")
     printed: float | str | bool | None
     printed_unit: str | None = Field(default=None, description="The printed value's own unit when it could not be converted to `unit`; else null, and it is in `unit`.")
     gap: float | None
