@@ -10190,6 +10190,8 @@
   "whose": "company"
  },
  "px_auditor_reason": {
+  "does_not_count": "The recommendation alone.",
+  "extraction_instructions": "The reason printed for reappointing the auditor.",
   "whose": "company"
  },
  "px_auditor_since": {
@@ -10248,7 +10250,7 @@
   "whose": "company"
  },
  "px_lead_partner_named": {
-  "does_not_count": "The year, which is lead_partner_years. A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "does_not_count": "The year, which is `lead_partner_years`. A plan, an intention or a promise without a present fact. A statement about another company of the group.",
   "extraction_instructions": "The lead audit partner is named.",
   "whose": "company"
  },
@@ -10289,6 +10291,7 @@
  "px_peer_percentile": {
   "does_not_count": "Target pay. A figure of an earlier year.",
   "extraction_instructions": "The CEO's total pay as a percentile of the peer group, as printed.",
+  "unit_as_printed": true,
   "value_kind": "actual",
   "whose": "company"
  },

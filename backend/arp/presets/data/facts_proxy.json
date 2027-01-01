@@ -665,7 +665,7 @@
    "id": "px_women_count",
    "name": "Women on the board, number",
    "type": "number",
-   "unit": "count",
+   "unit": "1",
    "definition": "The printed number of women among the directors up for election.",
    "not_to_use": "A count from names or photos.",
    "group": "Board",
@@ -1403,7 +1403,6 @@
    "id": "px_peer_percentile",
    "name": "Pay against peers, percentile",
    "type": "number",
-   "unit": "percentile",
    "range": [
     0,
     100
@@ -1457,7 +1456,7 @@
    "name": "Lead partner named",
    "type": "boolean",
    "definition": "The lead audit partner is named.",
-   "not_to_use": "The year, which is lead_partner_years.",
+   "not_to_use": "The year, which is `lead_partner_years`.",
    "group": "Auditor",
    "keywords": {
     "en": [
@@ -1543,7 +1542,7 @@
      "id": "pxd_mandates",
      "name": "Board seats",
      "type": "number",
-     "unit": "count",
+     "unit": "1",
      "definition": "Number of public-company boards this director sits on, the company's own board included, as stated.",
      "keywords": {
       "en": [

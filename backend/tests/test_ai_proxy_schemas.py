@@ -7,9 +7,11 @@ from collections import Counter
 import pytest
 
 from arp.domains.stewardiq.vote_facts import voting_schema
+from arp.normalise.value import typed_value
 from arp.presets import fact_vocabulary
 from arp.presets.registry import PRESETS
 from arp.schemas.common import DocType
+from arp.schemas.datapoints import PeriodValue
 from arp.schemas.object_types import ObjectType
 from tests.test_object_types import _document, _fact, _Models, _object, _page, _run
 
@@ -88,3 +90,21 @@ async def test_twelve_persons_are_twelve_objects():  # AC-19
     rows = [r for r in await _run(_Models(lambda *_: answer), only, document) if r.value is not None]
     assert {r.object_name: r.value for r in rows} == persons
     assert len({r.basis for r in rows}) == 12 and all(r.basis.startswith("object:director:") for r in rows)
+
+
+_AS_PRINTED = {"1": "women", "x": "times", "%": "%", "years": "years", "year": None}
+
+
+def test_a_printed_number_of_every_new_field_reads():
+    """A unit the number reader does not know ("count", "multiple") would fail the check of every value."""
+    new = [f for s in (AI, PROXY) for f in s.fields if f.unit and f.field_id.startswith(("ai", "px"))]
+    assert {f.field_id for f in new} >= {"px_women_count", "pxd_mandates", "px_severance_control"}
+    for f in new:
+        value = PeriodValue(value=3, raw_value_text="3", unit_text=_AS_PRINTED[f.unit], period_text="2025")
+        assert typed_value(f, value, fiscal_year_end=None, decimal="point").canonical_value == 3, f.field_id
+
+
+def test_a_single_field_tells_the_model_what_it_asks_for():
+    """The checked reading shows a single field's instructions only, so the definition must stand there."""
+    for f in (f for s in (AI, PROXY) for f in s.fields if not f.object_type and f.field_id.startswith(("ai_", "px_"))):
+        assert f.description in f.model_instructions and "Do not use:" not in f.model_instructions, f.field_id

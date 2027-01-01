@@ -323,6 +323,9 @@ def fill_field(f: FieldDefinition, in_group: str | None) -> dict:
         out["does_not_count"] = f"{own} {sentence}".strip()
         if own:
             out["extraction_instructions"] = rest or f.description
+    elif not f.object_type and not f.does_not_count and f.extraction_instructions.startswith("Do not use:"):
+        # A text or a choice asked on its own: the model sees only the instructions. In a list it sees the definition too.
+        out["does_not_count"], out["extraction_instructions"] = own_confusion(f)[0], f.description
     if len(f.seed_keywords) < 3:
         out["seed_keywords"] = words(f)
     if not f.extraction_instructions.strip() or f.extraction_instructions.strip() == "No additional guidelines":
