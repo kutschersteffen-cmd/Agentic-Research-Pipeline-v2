@@ -58,18 +58,18 @@ function Held({ of, place, quote, open, value, fitMark }: { of: OriginalRef; pla
     <div className="orig">
       {missed && <p className="muted">The quote was not found word for word{place.kind === "pdf" ? `. This is ${place.page === 1 ? "the first" : "the cited"} page` : " in this document"}.</p>}
       {place.kind === "pdf" && <PdfPageView rawUrl={originalBase(of)} page={page} pages={place.pages ?? null} onPage={setPage} zoom={zoom} onZoom={setZoom} fitMark={fitMark} value={page === place.page ? value : undefined} mark={place.found && page === place.page ? quote : undefined} />}
-      {place.kind === "html" && <Filing of={of} quote={quote} />}
+      {place.kind === "html" && <Filing of={of} quote={quote} fitMark={fitMark} />}
       {place.kind === "other" && <p>This file has no pages to show. {quote && <>The passage reads: “{quote}”</>}</p>}
       {open && <p>{open}</p>}
     </div>
   );
 }
 
-function Filing({ of, quote }: { of: OriginalRef; quote?: string }) {
+function Filing({ of, quote, fitMark }: { of: OriginalRef; quote?: string; fitMark?: boolean }) {
   const html = useQuery(htmlQuery(of, quote));
   if (html.isPending) return <p className="muted loading" role="status">Loading the filing…</p>;
   if (html.isError) return <p className="error-text" role="alert">{detailOf(html.error)}</p>;
-  return <HtmlOriginal html={html.data} />;
+  return <HtmlOriginal html={html.data} fitMark={fitMark} />;
 }
 
 export const OriginalWindow = ({ onClose, ...original }: Original & { onClose: () => void }) => (

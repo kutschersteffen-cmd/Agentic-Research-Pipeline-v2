@@ -4,9 +4,11 @@ import paper from "../styles/filingFrame.css?raw";
 
 const PAGE_WIDTH = 816; // a US letter page at 96 dpi, the width SEC filings are laid out for
 const MARGIN = 24;
+const PAGE_TO_READ = 560; // px: as in PdfPageView, a page drawn narrower than this is too small to read
 
-/** An HTML original (an SEC filing) laid out as pages and opened at its marked quote. `html` comes cleaned from the server. */
-export function HtmlOriginal({ html, onEnlarge }: { html: string; onEnlarge?: () => void }) {
+/** An HTML original (an SEC filing) laid out as pages and opened at its marked quote. `html` comes cleaned from the server.
+ * `fitMark`: for a pane much narrower than a page, which then shows a readable part of it and scrolls sideways. */
+export function HtmlOriginal({ html, onEnlarge, fitMark = false }: { html: string; onEnlarge?: () => void; fitMark?: boolean }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [page, setPage] = useState<{ at: number; of: number } | null>(null);
   const [picturesMissing, setPicturesMissing] = useState(false);
@@ -14,7 +16,7 @@ export function HtmlOriginal({ html, onEnlarge }: { html: string; onEnlarge?: ()
     const doc = frame.current?.contentDocument;
     if (!doc) return;
     setPicturesMissing(markMissingPictures(doc));
-    fit(doc);
+    fit(doc, fitMark ? PAGE_TO_READ / (PAGE_WIDTH + 2 * MARGIN) : 0);
     toQuote(doc);
     const update = () => setPage(pageOf(doc));
     doc.addEventListener("scroll", update, { passive: true });
@@ -48,23 +50,27 @@ function markMissingPictures(doc: Document): boolean {
   return missing.length > 0;
 }
 
-/** Lay the filing out as a page and scale it to the frame, so that its tables keep their shape in a narrow column. */
-function fit(doc: Document): void {
+/** Lay the filing out as a page and scale it to the frame, so that its tables keep their shape in a narrow column,
+ * but never below `least`. */
+function fit(doc: Document, least: number): void {
   const style = doc.createElement("style");
   style.textContent = `${paper}body{width:${PAGE_WIDTH}px;padding:${MARGIN}px!important}`;
   doc.head.append(style);
   const root = doc.documentElement;
-  const zoom = Math.min(1.25, root.clientWidth / Math.max(PAGE_WIDTH + 2 * MARGIN, root.scrollWidth));
+  const zoom = Math.max(least, Math.min(1.25, root.clientWidth / Math.max(PAGE_WIDTH + 2 * MARGIN, root.scrollWidth)));
   root.style.setProperty("zoom", String(zoom));
   // Tables that keep their size in pixels can still stick out once the page is small.
-  if (root.scrollWidth > root.clientWidth) root.style.setProperty("zoom", String((zoom * root.clientWidth) / root.scrollWidth));
+  if (root.scrollWidth > root.clientWidth) root.style.setProperty("zoom", String(Math.max(least, (zoom * root.clientWidth) / root.scrollWidth)));
 }
 
 /** Scroll only the filing; `scrollIntoView` would move the page around it as well. */
 function scrollFrame(doc: Document, id: string, fromTop: number): void {
   const element = doc.getElementById(id);
   const view = doc.defaultView;
-  if (element && view) view.scrollTo(0, view.scrollY + element.getBoundingClientRect().top - view.innerHeight * fromTop);
+  if (!element || !view) return;
+  const at = element.getBoundingClientRect();
+  const left = at.right > view.innerWidth ? view.scrollX + at.left - 8 : view.scrollX; // words are read from the first one on
+  view.scrollTo(left, view.scrollY + at.top - view.innerHeight * fromTop);
 }
 
 const toQuote = (doc: Document): void => scrollFrame(doc, "quote", 0.3);

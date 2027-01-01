@@ -16,7 +16,7 @@ const DIRECTIONS = ["for", "against", "abstain"];
 function sourceOf(fact: MeetingFact, page: MeetingPage) {
   const filing = fact.document_id === page.document?.document_id ? page.document : null;
   const where = [factName(fact.fact_key), fact.director_name, filing?.form, fact.page != null && `p. ${fact.page}`].filter(Boolean).join(", ");
-  return { title: filing?.title ?? "Filing", src: filingSrc(fact.document_id), page: fact.page, quote: fact.quote ?? "", place: `${where}: ${valueText(fact)}` };
+  return { title: filing?.title ?? "Filing", src: filingSrc(fact.document_id), web: filing?.source_url, page: fact.page, quote: fact.quote ?? "", place: `${where}: ${valueText(fact)}` };
 }
 
 function Recommendation({ page, line }: { page: MeetingPage; line: Line }) {

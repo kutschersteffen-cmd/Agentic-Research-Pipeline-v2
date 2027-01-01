@@ -8,6 +8,8 @@ export type Evidence = {
   title: string;
   /** The address of the document; none when ARP does not hold it. */
   src?: string | null;
+  /** Where the publisher has it, for a document ARP may not hold. */
+  web?: string | null;
   page?: number | null;
   /** Where the quote stands, in words. */
   place?: string;
@@ -38,7 +40,7 @@ export function EvidencePane({ sources, value }: { sources: Evidence[]; value?: 
         )}
       </div>}
       {src && !readsText
-        ? <OriginalPage key={at} title={source.title} src={src} quote={source.quote} page={source.page} value={numberInQuote(source.quote, value)?.text} fitMark />
+        ? <OriginalPage key={at} title={source.title} src={src} web={source.web} quote={source.quote} page={source.page} value={numberInQuote(source.quote, value)?.text} fitMark />
         : (
           <>
             <p className="muted">{src ? "This is the text ARP read, not the original page." : `ARP has no original of this source.${source.quote && " This is the text it read."}`}</p>

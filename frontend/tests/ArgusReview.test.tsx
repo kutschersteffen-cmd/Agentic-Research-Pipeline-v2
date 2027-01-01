@@ -175,6 +175,17 @@ describe("Review pills and rows", () => {
     expect((await screen.findByRole("region", { name: "Questions to the report" })).textContent).toBe("Questions to the reportIs it firm? NoWe aim to exit coal.Annual report 2025, page 12");
   });
 
+  it("an answer to a question of a rule opens the original it was read from", async () => {
+    const said = { question: "Is it firm?", answer: "no", quote: "We aim to exit coal.", page: 12, document: "Annual report 2025", src: "/api/documents/acme/annual_report/ar.pdf/raw" };
+    stub(ITEMS, (i) => ({ ...context(i), value: { value: 61.4, citations: [], checks: [{ check_id: "rule.r1", layer: 0, outcome: "fail", severity: "warn", detail: "", answers: [said] }] } }));
+    mount();
+    await ready();
+    const region = within(await screen.findByRole("region", { name: "Questions to the report" }));
+    expect(region.getByRole("button", { name: "Annual report 2025, page 12" }).getAttribute("aria-expanded")).toBe("true");
+    expect(region.getByRole("button", { name: "Original" }).getAttribute("aria-pressed")).toBe("true");
+    expect(region.queryByText(/We aim to exit coal/, { selector: "q" })).toBeNull();
+  });
+
   it("a decided row says what was decided and that a second person confirms it", async () => {
     stub();
     mount();
