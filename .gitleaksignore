@@ -64,3 +64,9 @@ ae5fd154d426fd71ecc741c64ea85288a6dcef97:backend/arp/transition_barrier/data/cri
 # False positive: a dict comprehension over positions (`p.key` and an attribute name), no secret. The line is reworded in
 # the next commit; PR #947 merges with a merge commit, so this SHA survives.
 919b9d2e76a61f768c1a6277729fbd63959c2082:backend/arp/domains/data_hub/portfolios/summary.py:generic-api-key:124
+
+# False positives: the made-up key of the Japan tests (kx-test-...). Its first commit lacked the allow mark, which the next commit adds;
+# the PR merges with a merge commit, so this SHA survives.
+28ec4a47cd87e5caea5d2c74d425f9bfebbd8598:backend/tests/test_filing_register_client.py:generic-api-key:52
+28ec4a47cd87e5caea5d2c74d425f9bfebbd8598:backend/tests/test_filing_register_client.py:generic-api-key:146
+28ec4a47cd87e5caea5d2c74d425f9bfebbd8598:backend/tests/test_filing_registers_japan.py:generic-api-key:22

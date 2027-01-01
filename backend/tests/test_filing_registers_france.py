@@ -335,7 +335,7 @@ def test_an_fr_isin_of_the_company_register_comes_before_the_latest_one(client, 
 
 
 def test_the_check_command(reg, monkeypatch):  # AC-20, AC-21
-    monkeypatch.setenv("ARP_FILING_REGISTERS", "fr")
+    monkeypatch.setenv("ARP_FILING_REGISTERS", "fr")  # as the spec's row: the other registers have their own check lines
     get_settings.cache_clear()
     url = "https://www.info-financiere.gouv.fr/api/explore/v2.1/catalog/datasets/flux-amf-new-prod/records?limit=1"
     reg.answers[url] = {"status": 200, "body": {"results": []}}
