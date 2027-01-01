@@ -356,7 +356,7 @@ describe("Benchmark comparison (step 4)", () => {
 });
 
 describe("Argus step 2 of a flow from a benchmark", () => {
-  const flow = (benchmark: unknown) => ({ flow_id: "f1", source: "upload", reporting_year: 2024, discovery: null, companies: [], files: [], benchmark }) as unknown as ArgusFlow;
+  const flow = (benchmark: unknown) => ({ flow_id: "f1", source: "upload", reporting_year: 2024, expected_year: 2024, discovery: null, companies: [], files: [], benchmark }) as unknown as ArgusFlow;
 
   it("says where the flow comes from and links back (AC-48)", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 500 })));

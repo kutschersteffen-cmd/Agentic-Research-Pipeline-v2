@@ -1,0 +1,35 @@
+name: PR evidence
+
+# A PR that changes the app's screens says in its description what was looked at (steward skill, `Verified:`).
+# Its own workflow: editing the description re-runs only this, and not the label handling in pr-guards.yml.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: ${{ github.workflow }}-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  verified:
+    name: Verified line
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          FILES: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files
+          BODY: ${{ github.event.pull_request.body }}  # via env: the text is the author's
+        run: |
+          files=$(gh api --paginate "$FILES?per_page=100" --jq '.[].filename')
+          # the generated API contract alone is no screen
+          if ! grep '^frontend/src/' <<<"$files" | grep -qvE '^frontend/src/api/(openapi\.json|schema\.gen\.ts)$'; then echo "No change under frontend/src/."; exit 0; fi
+          # presence only, no colon asked for: many PRs write '## Verified' or '**Verified** in the app: ...'; the reviewer judges the content
+          if grep -qiE '^[[:space:]>#*0-9.-]*Verified\b' <<<"$BODY"; then echo "Verified line found."; exit 0; fi
+          echo "::error::This PR changes frontend/src/ and its description has no line that starts with 'Verified:'. Walk the changed screens (verify skill) and say what you saw, or write 'Verified: tests only' with the reason."
+          exit 1

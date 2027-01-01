@@ -3528,6 +3528,10 @@
       "title": "Earlier Discovery Runs",
       "type": "array"
      },
+     "expected_year": {
+      "title": "Expected Year",
+      "type": "integer"
+     },
      "field_rules": {
       "additionalProperties": {
        "additionalProperties": true,
@@ -3810,7 +3814,8 @@
      "created_at",
      "updated_at",
      "started_by",
-     "started_by_name"
+     "started_by_name",
+     "expected_year"
     ],
     "title": "ArgusFlowView",
     "type": "object"

@@ -46,6 +46,11 @@ describe("the documents of the confirmed companies", () => {
     expect(screen.queryByRole("link", { name: /Research Desk/ })).toBeNull();
   });
 
+  it("shows the year the API expects while nobody has set one", () => {
+    mount({ reporting_year: null, expected_year: 2031 });
+    expect(screen.getByLabelText<HTMLInputElement>("Reporting year").value).toBe("2031");
+  });
+
   it("shows what a filing register said below the company, with a link where it lists the report", () => {
     const note = (company_id: string, state: string, message: string, link: string | null = null, doc_type = "10-K") => ({ company_id, register: "fr", state, doc_type, message, link });
     mount({
