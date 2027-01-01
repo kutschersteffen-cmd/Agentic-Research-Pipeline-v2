@@ -86,6 +86,7 @@ def _words(keywords: list[str] | dict[str, list[str]]) -> list[str]:
 
 
 def _field(feature: dict, type_id: str | None, sector_codes: list[str]) -> FieldDefinition:
+    sector_codes = feature.get("sector_codes", sector_codes)
     low, high = feature.get("range", (None, None))
     amount = feature["type"] in ("number", "currency_amount")
     return FieldDefinition(

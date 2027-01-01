@@ -1,4 +1,49 @@
 {
+ "act_capex_approved": {
+  "check_config": {
+   "max_value": 1000000000000000.0,
+   "prior_change_max": null
+  },
+  "does_not_count": "The amount needed. A figure for the whole plan or for another action.",
+  "extraction_instructions": "The investment the report says is approved for this action.",
+  "group": "Transition action",
+  "rules": [
+   {
+    "examples": [
+     {
+      "expect": "kept",
+      "values": {
+       "act_capex_approved": 40,
+       "act_capex_needed": 50
+      }
+     },
+     {
+      "expect": "broken",
+      "values": {
+       "act_capex_approved": 60,
+       "act_capex_needed": 50
+      }
+     }
+    ],
+    "formula": "[act_capex_approved] <= 1.05 * [act_capex_needed]",
+    "rule_id": "tpl_act_capex_approved_1"
+   }
+  ],
+  "value_kind": "either"
+ },
+ "act_capex_needed": {
+  "check_config": {
+   "max_value": 1000000000000000.0,
+   "prior_change_max": null
+  },
+  "does_not_count": "The approved amount. A figure for the whole plan or for another action.",
+  "extraction_instructions": "The investment the report says this action needs.",
+  "group": "Transition action",
+  "value_kind": "either"
+ },
+ "act_region": {
+  "group": "Transition action"
+ },
  "act_revenue_high": {
   "check_config": {
    "le_of": [
@@ -69,6 +114,28 @@
   ],
   "value_kind": "actual",
   "whose": "part"
+ },
+ "act_saving": {
+  "check_config": {
+   "max_value": 20000000000.0,
+   "prior_change_max": null
+  },
+  "does_not_count": "A percentage. A saving over several years. A figure for the whole plan or for another action.",
+  "extraction_instructions": "Greenhouse gases saved in one year by this action.",
+  "group": "Transition action",
+  "value_kind": "either"
+ },
+ "act_status": {
+  "group": "Transition action"
+ },
+ "act_year": {
+  "check_config": {
+   "prior_change_max": null
+  },
+  "does_not_count": "The year of the report. A figure for the whole plan or for another action.",
+  "extraction_instructions": "The year the action is or was completed.",
+  "group": "Transition action",
+  "value_kind": "either"
  },
  "ai_own_models": {
   "does_not_count": "Use of AI bought from others. A plan, an intention or a promise without a present fact. A statement about another company of the group.",
@@ -794,6 +861,105 @@
   ],
   "value_kind": "actual",
   "whose": "company"
+ },
+ "cg_base_emissions": {
+  "check_config": {
+   "max_value": 20000000000.0,
+   "prior_change_max": null
+  },
+  "does_not_count": "Emissions of another boundary. A figure of another target. The emissions of the latest year.",
+  "extraction_instructions": "Emissions of the base year in the scopes of this target.",
+  "group": "Climate goal",
+  "value_kind": "base_year"
+ },
+ "cg_base_year": {
+  "check_config": {
+   "prior_change_max": null
+  },
+  "does_not_count": "The base year of another target. The year in which the target is to be reached.",
+  "extraction_instructions": "The base year of this target; the restated one when restated.",
+  "group": "Climate goal",
+  "rules": [
+   {
+    "examples": [
+     {
+      "expect": "kept",
+      "values": {
+       "cg_base_year": 2020,
+       "cg_target_year": 2030
+      }
+     },
+     {
+      "expect": "broken",
+      "values": {
+       "cg_base_year": 2030,
+       "cg_target_year": 2020
+      }
+     }
+    ],
+    "formula": "[cg_base_year] < [cg_target_year]",
+    "rule_id": "tpl_cg_base_year_1"
+   }
+  ],
+  "value_kind": "base_year"
+ },
+ "cg_kind": {
+  "group": "Climate goal"
+ },
+ "cg_reduction_pct": {
+  "check_config": {
+   "max_value": 100.0,
+   "min_value": 0.0,
+   "prior_change_max": null
+  },
+  "does_not_count": "The reduction reached so far. A figure of another target. The emissions of the latest year.",
+  "extraction_instructions": "The printed reduction against the base year.",
+  "group": "Climate goal",
+  "measured_against": "the base-year emissions of the target",
+  "value_kind": "target"
+ },
+ "cg_sbti": {
+  "group": "Climate goal"
+ },
+ "cg_scopes": {
+  "group": "Climate goal"
+ },
+ "cg_set_year": {
+  "does_not_count": "The year of the report when no year is printed. A year in which the target is to be reached.",
+  "extraction_instructions": "The year the target was set or published.",
+  "group": "Climate goal",
+  "rules": [
+   {
+    "examples": [
+     {
+      "expect": "kept",
+      "values": {
+       "cg_set_year": 2020,
+       "cg_target_year": 2030
+      }
+     },
+     {
+      "expect": "broken",
+      "values": {
+       "cg_set_year": 2030,
+       "cg_target_year": 2020
+      }
+     }
+    ],
+    "formula": "[cg_set_year] < [cg_target_year]",
+    "rule_id": "tpl_cg_set_year_1"
+   }
+  ],
+  "value_kind": "actual"
+ },
+ "cg_target_year": {
+  "check_config": {
+   "prior_change_max": null
+  },
+  "does_not_count": "The base year. The target year of another target.",
+  "extraction_instructions": "The year in which the target is to be reached.",
+  "group": "Climate goal",
+  "value_kind": "target"
  },
  "chair_ceo_combined": {
   "does_not_count": "A plan, an intention or a promise without a present fact. A statement about another company of the group.",
@@ -9357,6 +9523,30 @@
   "value_kind": "target",
   "whose": "company"
  },
+ "po_method": {
+  "group": "Phase out"
+ },
+ "po_share_pct": {
+  "check_config": {
+   "max_value": 100.0,
+   "min_value": 0.0,
+   "prior_change_max": null
+  },
+  "does_not_count": "The share that remains. A figure for another activity. A cut in emissions.",
+  "extraction_instructions": "The share that is phased out.",
+  "group": "Phase out",
+  "measured_against": "the whole activity (capacity, production or revenue, as printed)",
+  "value_kind": "target"
+ },
+ "po_year": {
+  "check_config": {
+   "prior_change_max": null
+  },
+  "does_not_count": "The year of the decision. A figure for another activity. A cut in emissions.",
+  "extraction_instructions": "The year by which it ends.",
+  "group": "Phase out",
+  "value_kind": "target"
+ },
  "prior_say_on_pay_support_pct": {
   "check_config": {
    "max_value": 100.0,
@@ -13580,6 +13770,125 @@
    "who is trained"
   ]
  },
+ "tr_board_approved_plan": {
+  "does_not_count": "Approval of the annual report. A statement about another company of the group.",
+  "extraction_instructions": "The report says that the board approved the climate transition plan. No only when the report says so.",
+  "whose": "company"
+ },
+ "tr_board_body": {
+  "does_not_count": "A management committee.",
+  "extraction_instructions": "The body of the supervisory board or board of directors the report names as responsible for climate, as printed.",
+  "whose": "company"
+ },
+ "tr_board_climate_member": {
+  "does_not_count": "Training for the whole board. A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "The report names climate expertise of at least one board member. No only when the report says so.",
+  "whose": "company"
+ },
+ "tr_board_reviews_targets": {
+  "does_not_count": "General oversight of sustainability. A statement about another company of the group.",
+  "extraction_instructions": "The report says that the board or its committee monitors progress against the climate targets. No only when the report says so.",
+  "whose": "company"
+ },
+ "tr_board_updates": {
+  "does_not_count": "\"Regularly\" without a number. A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
+  "extraction_instructions": "How often a year the report says this body is informed about climate; quarterly is 4.",
+  "value_kind": "actual",
+  "whose": "company"
+ },
+ "tr_framework": {
+  "does_not_count": "A framework for other topics.",
+  "extraction_instructions": "The reporting framework the report says its climate reporting follows, as printed, such as TCFD, IFRS S2, ESRS E1.",
+  "whose": "company"
+ },
+ "tr_green_capex_planned": {
+  "check_config": {
+   "max_value": 1000000000000000.0,
+   "part_of": "tc_capex_total_planned",
+   "prior_change_max": null
+  },
+  "does_not_count": "Green CapEx of the reporting year. A value already reached. A figure for the current year. A figure for one business, site or country only.",
+  "extraction_instructions": "Planned CapEx of a later year that the report itself calls green, sustainable, low-carbon or climate-friendly. Report each later year with a printed plan, with that year as the period. Never convert currencies: give the unit as the ISO 4217 code with the scale word separate, for example 'EUR million'.",
+  "value_kind": "target",
+  "whose": "company"
+ },
+ "tr_green_capex_share_planned": {
+  "check_config": {
+   "max_value": 100.0,
+   "min_value": 0.0,
+   "prior_change_max": null,
+   "ratio_of": [
+    "tr_green_capex_planned",
+    "tc_capex_total_planned"
+   ]
+  },
+  "does_not_count": "The share of the reporting year. A value already reached. A figure for the current year. A figure for one business, site or country only.",
+  "extraction_instructions": "Planned share of CapEx the report itself calls green, sustainable, low-carbon or climate-friendly. Report each later year with a printed plan, with that year as the period.",
+  "measured_against": "total planned capex",
+  "value_kind": "target",
+  "whose": "company"
+ },
+ "tr_green_rnd": {
+  "check_config": {
+   "max_value": 1000000000000000.0,
+   "part_of": "tc_rnd_total"
+  },
+  "does_not_count": "Total R&D. A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
+  "extraction_instructions": "R&D spending the report itself calls green, sustainable, low-carbon or climate-friendly. Spending of this one year, not an average or a sum over several years. Never convert currencies: give the unit as the ISO 4217 code with the scale word separate, for example 'EUR million'.",
+  "value_kind": "actual",
+  "whose": "company"
+ },
+ "tr_green_rnd_share": {
+  "check_config": {
+   "max_value": 100.0,
+   "min_value": 0.0,
+   "ratio_of": [
+    "tr_green_rnd",
+    "tc_rnd_total"
+   ]
+  },
+  "does_not_count": "A share you would have to calculate. A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
+  "extraction_instructions": "The printed share of R&D the report itself calls green, sustainable, low-carbon or climate-friendly.",
+  "measured_against": "total R&D",
+  "value_kind": "actual",
+  "whose": "company"
+ },
+ "tr_lobbying_report": {
+  "does_not_count": "Membership of associations alone. A plan, an intention or a promise without a present fact. A statement about another company of the group.",
+  "extraction_instructions": "The report says that the company publishes a report on its climate lobbying. No only when the report says so.",
+  "whose": "company"
+ },
+ "tr_management_role": {
+  "does_not_count": "A board body.",
+  "extraction_instructions": "The highest position in management the report names as responsible for climate, as printed.",
+  "whose": "company"
+ },
+ "tr_new_blast_furnace": {
+  "does_not_count": "The relining of an existing furnace.",
+  "extraction_instructions": "What the report says about new blast furnace capacity; the most advanced one. no only when it says that none is built or planned.",
+  "whose": "company"
+ },
+ "tr_new_coal_plant": {
+  "does_not_count": "The extension of an existing plant's life.",
+  "extraction_instructions": "What the report says about a new coal power plant; the most advanced one. no only when it says that none is built or planned.",
+  "whose": "company"
+ },
+ "tr_new_oil_gas": {
+  "does_not_count": "Exploration without a decision. A statement about a supplier, a customer or a company outside the group.",
+  "extraction_instructions": "The report says that a new oil or gas field or project was approved. No only when the report says so.",
+  "whose": "company"
+ },
+ "tr_new_oil_gas_year": {
+  "does_not_count": "The year production starts. A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
+  "extraction_instructions": "The year of that approval; of several the latest.",
+  "value_kind": "actual",
+  "whose": "company"
+ },
+ "tr_offsets": {
+  "does_not_count": "Credits sold to customers.",
+  "extraction_instructions": "What the report says: no credits, only for residual emissions, or counted towards the targets.",
+  "whose": "company"
+ },
  "tr_people": {
   "does_not_count": "People invited, or hours. A target, a plan or a forecast for a later year. A figure without a stated year.",
   "extraction_instructions": "Printed number of people trained.",
@@ -13591,6 +13900,24 @@
   ],
   "unit_as_printed": true,
   "value_kind": "actual"
+ },
+ "tr_scope2_location": {
+  "check_config": {
+   "max_value": 20000000000.0
+  },
+  "does_not_count": "Market-based or unmarked emissions. A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
+  "extraction_instructions": "Scope 2 emissions the report calls location-based.",
+  "value_kind": "actual",
+  "whose": "company"
+ },
+ "tr_scope2_market": {
+  "check_config": {
+   "max_value": 20000000000.0
+  },
+  "does_not_count": "Location-based or unmarked emissions. A target, a plan or a forecast for a later year. A figure without a stated year. A figure for one business, site or country only.",
+  "extraction_instructions": "Scope 2 emissions the report calls market-based.",
+  "value_kind": "actual",
+  "whose": "company"
  },
  "tr_topic": {
   "extraction_instructions": "What it teaches.",

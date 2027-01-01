@@ -14,9 +14,9 @@ ARP = Path(__file__).parents[1] / "arp"
 NULLS = ("version", "fields", "open_entries", "template_complete", "schema_name")
 
 
-def test_the_list_has_33_kinds_in_order():
+def test_the_list_has_34_kinds_in_order():
     kinds = [k.kind for k in EXTRACTION_KINDS]
-    assert len(kinds) == len(set(kinds)) == 33 and kinds[:19] == [k.kind for k in EXTRACTION_KINDS if k.schema_id in PRESETS]
+    assert len(kinds) == len(set(kinds)) == 34 and kinds[:20] == [k.kind for k in EXTRACTION_KINDS if k.schema_id in PRESETS]
     assert kinds[-1] == "theme_activity_values" and kind_of("theme_activity_values").owner == "theme-lab"
     assert {k.kind for k in EXTRACTION_KINDS if k.schema_id in PRESETS} >= {"transition_plan_indicators", "sector_kpis"}
 
@@ -27,16 +27,16 @@ def registry(pg):
 
 
 @pytest.mark.usefixtures("pg")
-def test_ac2_an_empty_register_gives_33_entries_without_versions(registry):
+def test_ac2_an_empty_register_gives_34_entries_without_versions(registry):
     rows = kinds_overview(registry)
-    assert len(rows) == 33 and all(row[key] is None for row in rows for key in NULLS)
+    assert len(rows) == 34 and all(row[key] is None for row in rows for key in NULLS)
 
 
 @pytest.mark.usefixtures("pg")
 def test_ac3_the_command_prints_a_header_and_one_line_per_kind(pg):
     result = CliRunner().invoke(extract_app, ["kinds"])
     lines = result.stdout.splitlines()
-    assert result.exit_code == 0 and lines[0] == "KIND  SCHEMA  VERSION  FIELDS  OPEN" and len(lines) == 34
+    assert result.exit_code == 0 and lines[0] == "KIND  SCHEMA  VERSION  FIELDS  OPEN" and len(lines) == 35
     assert lines[-1] == "theme_activity_values  -  -  -  -"
 
 
