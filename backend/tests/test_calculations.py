@@ -215,6 +215,12 @@ def test_a_step_of_the_part_that_is_not_chosen_holds_nothing_back():
     assert (other.state, other.worked) == ("waiting", "Twice = 5 × 2\nMore = 10 + 1\n11 = 11")
 
 
+@pytest.mark.parametrize("n, plan", [(1, APPROVED), (2, REFUSED)])
+def test_at_least_reads_no_further_once_it_is_settled(n, plan):
+    got = _any(f"if(at_least({n}, [Plan approved], [Fossil energy] > 1), 1, 2)", plan, Cell("fos", 2025, 5, "MWh", "needs_you"))
+    assert (got.state, got.value, [i.name for i in got.inputs]) == ("calculated", n, ["Plan approved"])
+
+
 @pytest.mark.parametrize("text, cells, value, worked", [
     ("max([Renewable energy], 600) * 0.4", _cells(ren=1000), 400, "max(1,000, 600) × 0.4 = 400"),
     ("min([Renewable energy], -5) + 1", _cells(ren=1000), -4, "min(1,000, -5) + 1 = -4"),

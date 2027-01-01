@@ -39,7 +39,6 @@ from arp.normalise.parsing import to_number
 
 SEGMENT = "segment:"
 _TYPES = {"yes_no": bool, "text": str, "date": str}  # kind of field -> what its value must be
-_ANY_VALUE = {"yes_no": True, "text": "", "date": "2000-01-01"}  # stands in for a value that is not known yet
 MAX_ROUNDS = 10  # to find out which objects a way reads
 
 
@@ -154,8 +153,8 @@ class _Cells:
         return _Way(self, resolved)
 
     def _asked(self, calculation: Calculation, tree: Tree, year: int, resolved: Resolved | None) -> list[tuple[str, int]]:
-        """What the way reads of fields with an object; a read already resolved gives its row, the others a stand-in."""
-        names = {f.id: f for f in calculation.fields}
+        """What the way reads of fields with an object; a read already resolved gives its row. The others give
+        nothing, so that no condition is decided before the object it reads is chosen."""
 
         def is_of_object(read: Read) -> bool:
             return read.field_id in calculation.object_fields and not read.all_rows and (read.field_id, read.year) not in self.origin
@@ -165,8 +164,7 @@ class _Cells:
                 return self.facts(read)
             if resolved and (read.field_id, read.year) in resolved.readings:
                 return _Way(self, resolved).facts(read)
-            f = names[read.field_id]  # what the row will be is not known yet
-            return [Fact(_ANY_VALUE[f.kind])] if f.kind in _ANY_VALUE else [Fact(1.0, in_base(f.unit, percent=f.percent)[0])]
+            return []
 
         return [(read.field_id, read.year) for read in calculate(tree, calculation.fields, probe, year).reads if is_of_object(read)]
 

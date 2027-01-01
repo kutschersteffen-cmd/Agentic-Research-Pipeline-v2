@@ -235,3 +235,10 @@ def test_the_condition_of_an_if_decides_which_objects_are_read():
     assert (low.state, low.value, [i.name for i in low.inputs]) == ("calculated", 20, ["Energy total", "Scope 2"])
     high = run(text.format(300), cells, USED, figures={"s2": "market"})
     assert (high.state, high.value, [i.name for i in high.inputs]) == ("calculated", 160, ["Energy total", "Current level"])
+
+
+@pytest.mark.parametrize("limit", (5, 0.5))
+def test_no_number_in_a_condition_chooses_the_object(limit):
+    cells = [row("e_total", 10, "A", "level=group"), row("e_total", 12, "B", "level=group"), row("e_ren", 7, "B", "level=group"), Cell("plain", 2025, 99, "MWh")]
+    made = run(f"if([Energy total] > {limit}, [Energy renewable], [Plain number])", cells, FormulaField("n", "Any", "number"))
+    assert (made.state, made.value, made.reason) == ("refused", None, "Several objects of Energy use: A, B. Choose one.")

@@ -238,9 +238,11 @@ class _Evaluation:
         return self.value(chosen)
 
     def at_least(self, n: int, conditions: list[Tree]) -> bool:
-        """Undecided only while the open conditions could still change the answer."""
+        """Reads no further once the answer is settled; undecided only while the open conditions could still change it."""
         held, still_open, problems = 0, 0, []
-        for condition in conditions:
+        for left, condition in zip(range(len(conditions), 0, -1), conditions, strict=True):
+            if held >= n or held + still_open + left < n:
+                break
             try:
                 held += self.holds(condition)
             except _Undecided as why:
