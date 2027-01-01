@@ -42,12 +42,11 @@ When the PR builds one slice of a spec, add a `Rows: AC-1, AC-4` line under it n
 slice delivers (each ID listed, suffixes such as `AC-4b` included, no ranges: an unreadable line fails the check), so hidden tests for later slices don't run yet. The last slice drops the line.
 A PR that changes what a user sees or does has a `Verified:` section in its description: one line per
 journey from the `verify` skill (`<journey>: walked | failed at <step>: ... | not walked: <why>`). A PR
-that changes nothing a user can reach writes `Verified: tests only` and the test command it ran.
-A PR that fixes a nightly failure puts `Holdout: full` and `Refs #<issue>` (the nightly issue) each on its
-own line, so the full hidden suite runs before it merges. Its fix-round count starts at 0. The issue closes
-on the next green full run on `main`, not by the PR. If `Holdout acceptance` skips because no app code
-changed, start a manual `holdout.yml` run on the PR branch and link it in the PR; it must be green before
-the merge.
+that changes nothing a user can reach writes `Verified: tests only` and the test command it ran. The check
+"Verified line" is red when a PR changes `frontend/src/` and has no such line.
+A PR that fixes a nightly failure puts `Refs #<issue>` (the nightly issue) on its own line. Its fix-round count
+starts at 0. It does not have to run the full hidden suite: that runs once a night on `main`, and the issue closes
+on the next green full run there, not by the PR.
 
 ## 2. Stop after three failed fix rounds
 
