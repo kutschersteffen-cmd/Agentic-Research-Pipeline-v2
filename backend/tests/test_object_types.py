@@ -603,6 +603,16 @@ async def test_a_total_beside_its_parts_waits_for_a_person_and_the_parts_do_not(
     assert len(found) == len(rows) and {r.object_name for r in found if r.review_reasons} == totals, [(r.object_name, r.verifier_notes) for r in found]
 
 
+async def test_a_total_waits_also_where_it_stands_for_something_else_than_its_parts():  # AC-89 of argus-checked-reading
+    spec = _spec("power", "project", "number", "MW", distinguish={"share": ["financed", "whole_project"]})
+    lines = ["Wind has 20 MW", "Solar has 31 MW", "Total 51 MW"]
+    objects = [ObjectDraft(name=name, facts=[_fact(value, line, field_id="power", unit="MW", year=None, share=share)])
+               for name, value, share, line in zip(("Wind", "Solar", "Total"), (20, 31, 51), ("financed", "financed", "whole_project"), lines, strict=True)]
+    project = ObjectType(type_id="project", name="Project", description="One project.", search_queries=["MW"], dated=False)
+    found = await _run(_Models(lambda *_: objects), _schema(spec, types=(project,)), _document([_page("\n".join(lines))]), evidence_reading="checked")
+    assert [r.object_name for r in found if r.review_reasons] == ["Total"]
+
+
 async def test_a_failed_second_question_is_no_silent_report():
     def answer(reading, _prompt):
         if reading == "ObjectPagesReading":

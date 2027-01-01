@@ -154,9 +154,6 @@ export function continueFilesLabel(files: Pick<FlowFile, "company_id" | "state">
   return { text: kept.length === 0 ? "No file kept yet" : `Continue with ${kept.length} ${kept.length === 1 ? "file" : "files"} for ${m} ${m === 1 ? "company" : "companies"}`, disabled: kept.length === 0 };
 }
 
-export const previousYear = (today: Date) => today.getFullYear() - 1;
-
-
 /** Under step 3's start button for a draft: a trial covers one company, and Release is what makes it the full run. */
 export function draftHint(released: boolean, companies: number, canRelease: boolean): string | null {
   if (released || companies < 2) return null;

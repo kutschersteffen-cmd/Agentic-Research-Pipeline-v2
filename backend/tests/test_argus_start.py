@@ -130,6 +130,24 @@ def test_start_released_schema_on_kept_files(client, fid, calls, settings, run_s
     assert sorted(names.values()) == ["aapl.pdf", "msft.pdf"]
 
 
+def test_the_default_year_is_kept_with_the_started_run(client, fid, calls, settings):
+    """A flow made on 31 March expects 2025, also when it is started in April: its kept reports are for 2025."""
+    from arp.argus.flows import FlowStore
+
+    FlowStore(settings.postgres_dsn, settings.runs_dir / "_flows").update(fid, lambda f: f.__dict__.update(reporting_year=None, created_at="2027-03-31T20:00:00+00:00"))
+    flow = client.get(f"/api/argus/flows/{fid}").json()
+    assert (flow["reporting_year"], flow["expected_year"]) == (None, 2025)
+    _choose(client, fid, _schema(settings, released=True))
+    assert client.post(f"/api/argus/flows/{fid}/start").json()["reporting_year"] == 2025
+
+
+def test_a_year_set_by_hand_survives_the_start(client, fid, calls, settings):
+    assert client.patch(f"/api/argus/flows/{fid}", json={"reporting_year": 2023}).status_code == 200
+    assert client.post(f"/api/argus/flows/{fid}/files", json={"all": True, "state": "kept"}).status_code == 200
+    _choose(client, fid, _schema(settings, released=True))
+    assert client.post(f"/api/argus/flows/{fid}/start").json()["reporting_year"] == 2023
+
+
 def test_draft_schema_is_a_trial_on_one_company(client, fid, calls, settings):
     _choose(client, fid, _schema(settings, released=False))
     assert client.post(f"/api/argus/flows/{fid}/start").status_code == 200

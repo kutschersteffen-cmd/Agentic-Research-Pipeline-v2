@@ -8,6 +8,7 @@ import hashlib
 import math
 import re
 import unicodedata
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from itertools import accumulate
@@ -141,9 +142,11 @@ def _check_shares(rows: list[Row]) -> None:
 
 def _mark_totals(rows: list[Row]) -> None:
     """A total beside its parts would count them twice: a row named so, or one that is the sum of the rows right before or after it."""
+    printed = Counter((_page_of(r.fact), r.fact.field.field_id, r.fact.typed.period_end) for r in rows)
     tables: dict[tuple, list[Row]] = {}
     for row in rows:
         f = row.fact
+        row.is_total = f.field.unit != "%" and printed[_page_of(f), f.field.field_id, f.typed.period_end] > 1 and bool(_TOTAL.search(f.object_name))
         if f.field.unit != "%" and type(f.typed.value) in (int, float) and f.typed.value:  # shares have `_check_shares`
             apart = tuple((k, v) for k, v in f.answers.items() if k not in ("level", "timing"))  # a total and its parts can differ in these
             tables.setdefault((_page_of(f), f.field.field_id, f.typed.period_end, apart), []).append(row)
@@ -152,7 +155,6 @@ def _mark_totals(rows: list[Row]) -> None:
             parts: list[float] = []  # the nearest first
             for row in in_order:
                 value = float(row.fact.typed.value)
-                row.is_total |= len(table) > 1 and bool(_TOTAL.search(row.fact.object_name))
                 row.is_total |= any(n > 1 and math.isclose(value, total, rel_tol=1e-9) for n, total in enumerate(accumulate(parts), 1))
                 if not row.is_total:
                     parts.insert(0, value)

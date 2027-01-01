@@ -17,7 +17,7 @@ from urllib.parse import urlparse
 from pydantic import BaseModel
 from pypdf import PdfReader
 
-from arp.argus.flows import ArgusFlow
+from arp.argus.flows import ArgusFlow, default_reporting_year
 from arp.core.atomic_io import atomic_write_text
 from arp.core.safe_path import UnsafeIdentifierError, safe_filename, safe_id
 from arp.db.doc_identity import reporting_year
@@ -53,8 +53,9 @@ class FlowFile(BaseModel):
     scanned_pages: int | None = None  # of those, pages with fewer than 20 characters of text: they need OCR
 
 
-def expected_year(flow: ArgusFlow, today: date | None = None) -> int:
-    return flow.reporting_year or (today or date.today()).year - 1
+def expected_year(flow: ArgusFlow) -> int:
+    """The year set on the flow, else the default of the day it was made: a flow does not change its year with the calendar."""
+    return flow.reporting_year or default_reporting_year(date.fromisoformat(flow.created_at[:10]))
 
 
 def check_text(

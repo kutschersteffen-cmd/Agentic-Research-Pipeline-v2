@@ -1,5 +1,6 @@
 """Argus step 2: each file of the flow's companies is checked, kept or removed in the flow only (spec, Step 2)."""
 
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -7,6 +8,7 @@ from fastapi.testclient import TestClient
 
 from arp.api.deps import settings_dep
 from arp.api.main import app
+from arp.argus.flows import default_reporting_year
 from arp.config import Settings
 from tests.job_helpers import run_queued
 from tests.pdf_fixtures import FILLER, make_pdf
@@ -48,6 +50,13 @@ def up(client, fid, company_id, name, data, doc_type="10-K"):
 
 def by_name(flow):
     return {f["filename"]: f for f in flow["files"]}
+
+
+@pytest.mark.parametrize("day, year", [
+    (date(2026, 12, 31), 2025), (date(2027, 1, 1), 2025), (date(2027, 3, 31), 2025), (date(2027, 4, 1), 2026),
+])
+def test_the_default_year_moves_on_in_april(day, year):
+    assert default_reporting_year(day) == year
 
 
 def test_checks(client, fid, tmp_path):

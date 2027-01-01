@@ -66,7 +66,11 @@ function Row({ id, label, children }: { id: string; label: string; children: Rea
 /** A model name picked from the list or typed freely, saved when the field is left; empty is the quality's own model. */
 function ModelInput({ id, label, value, app, disabled, onSave }: { id: string; label: string; value: string | null; app?: string; disabled: boolean; onSave: (v: string | null) => void }) {
   const [text, setText] = useState(value ?? "");
-  useEffect(() => setText(value ?? ""), [value]);
+  const [saved, setSaved] = useState(value);
+  if (value !== saved) { // not in an effect: one that runs late would undo what was just typed
+    setSaved(value);
+    setText(value ?? "");
+  }
   const save = () => (text.trim() || null) !== value && onSave(text.trim() || null);
   return (
     <Row id={id} label={label}>
