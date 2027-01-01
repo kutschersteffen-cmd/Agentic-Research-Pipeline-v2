@@ -69,7 +69,7 @@ def test_ac18_a_field_that_gained_keys_is_one_version_higher_and_the_rest_are_as
     for sid, build in PRESETS.items():
         old = {f.field_id: f for f in BUILDERS[sid]().fields}
         for f in build().fields:
-            most = _fills().get(f.field_id, {}).get("raised", 1) + bool(set(f.check_config.unit_texts) & {"m", "per year"})  # an amount that learned what "m" means is raised once more
+            most = _fills().get(f.field_id, {}).get("raised", 1) + bool(set(f.check_config.unit_texts) & {"m", "per year"}) + ("mass" in f.check_config.unit_texts)  # once more for each thing its unit learned
             assert f.version in (old[f.field_id].version, old[f.field_id].version + most), f.field_id
             assert (f.model_dump() == old[f.field_id].model_dump()) == (f.version == old[f.field_id].version), f.field_id
 

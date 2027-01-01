@@ -7,6 +7,7 @@ import pytest
 from arp.extraction.extractor_agent import PeriodValue
 from arp.normalise.units import convert, names_money
 from arp.normalise.value import typed_value
+from arp.schemas.common import Citation, DocType
 from arp.schemas.datapoints import CheckConfig, FieldDefinition
 
 
@@ -27,7 +28,7 @@ def test_a_tonne_of_co2_in_every_spelling(printed):
 @pytest.mark.parametrize(("printed", "unit", "value"), [
     ("ktonne CO2e", "tCO2e", 2000), ("kilotonnes of CO2e", "tCO2e", 2000), ("Mt CO2", "tCO2e", 2e6), ("kgCO2/year", "tCO2e", 0.002),
     ("kWh/an", "MWh", 0.002), ("GWh p.a.", "MWh", 2000), ("MW", "MW", 2), ("MWe", "MW", 2), ("TW", "MW", 2e6),
-    ("sqm", "m2", 2), ("square metres", "m2", 2), ("million sqm", "m2", 2e6), ("000 sqm", "m2", 2000), ("m²", "m2", 2), ("000 m³", "m3", 2000), ("cbm", "m3", 2),
+    ("tCO2eq/000", "tCO2e", 2000), ("tCO₂e/'000", "tCO2e", 2000), ("EUR mill.", "EUR", 2e6), ("SEK mill", "SEK", 2e6), ("sqm", "m2", 2), ("square metres", "m2", 2), ("million sqm", "m2", 2e6), ("000 sqm", "m2", 2000), ("m²", "m2", 2), ("000 m³", "m3", 2000), ("cbm", "m3", 2),
     ("kilolitres", "m3", 2), ("in kilolitres", "m3", 2), ("Kl", "m3", 2), ("KL", "m3", 2), ("million kilolitres", "m3", 2e6)])
 def test_scales_and_other_units_in_the_spellings_of_reports(printed, unit, value):
     assert _yearly(unit, printed) == pytest.approx(value)
@@ -119,3 +120,18 @@ def test_a_number_returned_as_text_in_the_spellings_of_reports(printed, value):
 def test_a_text_that_is_no_clear_number_waits_for_a_person(printed):
     field = FieldDefinition(field_id="x", name="x", description="d", data_type="number", unit=None, extraction_instructions="i")
     assert typed_value(field, PeriodValue(value=printed, raw_value_text=printed, period_text="2025"), fiscal_year_end=None).reasons
+
+
+@pytest.mark.parametrize(("printed", "unit", "value"), [
+    ("tonnes", "tCO2e", 2), ("tonnes/a", "tCO2e", 2), ("million tonnes", "tCO2e", 2e6), ("kg/tonne", "tCO2e/t", 0.002), ("t CO2e", "tCO2e", 2),
+    ("tons", "tCO2e", None), ("tonnes m", "tCO2e", None), ("MWh", "tCO2e", None)])  # a ton can be a short ton
+def test_a_mass_is_the_gas_where_the_field_says_so(printed, unit, value):
+    field = FieldDefinition(field_id="x", name="x", description="d", data_type="number", unit=unit, extraction_instructions="i",
+                            check_config=CheckConfig(unit_texts={"per year": "", "mass": "CO2e"}))
+    read = PeriodValue(value=2, raw_value_text="2", unit_text=printed, period_text="2025")
+    assert typed_value(field, read, fiscal_year_end=None).canonical_value == (None if value is None else pytest.approx(value))
+    assert _yearly("tCO2e", "tonnes") is None
+    assert _yearly("USD", "USD/000") is None
+    other_gas = read.model_copy(update={"citations": [Citation(doc_id="d", doc_type=DocType.OTHER, quote="Methane emissions 2")]})
+    plain_mass = value is not None and "CO2" not in printed
+    assert typed_value(field, other_gas, fiscal_year_end=None).canonical_value == (None if plain_mass or value is None else pytest.approx(value))
