@@ -45,8 +45,8 @@ journey from the `verify` skill (`<journey>: walked | failed at <step>: ... | no
 that changes nothing a user can reach writes `Verified: tests only` and the test command it ran. The check
 "Verified line" is red when a PR changes `frontend/src/` and has no such line.
 A PR that fixes a nightly failure puts `Refs #<issue>` (the nightly issue) on its own line. Its fix-round count
-starts at 0. It does not run the full hidden suite: that runs once a night on `main`, and the issue closes on the
-next green full run there, not by the PR.
+starts at 0. It does not have to run the full hidden suite: that runs once a night on `main`, and the issue closes
+on the next green full run there, not by the PR.
 
 ## 2. Stop after three failed fix rounds
 

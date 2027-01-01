@@ -25,8 +25,9 @@ head moved, it reads them again), also when the PR is behind `main`, once all of
    A PR that adds or changes an Alembic revision must contain `origin/main`: `Backend (lint + tests)` (gate 2) fails
    it otherwise. If `main` moved since that check ran, the dispatcher has the builder merge `origin/main` in and
    waits for a fresh green run before merging.
-6. the last finished Journeys run on `main` is green, or this PR repairs it (`docs/agents/merging.md`, "Red on main
-   stops merges").
+6. the last finished Journeys run on `main` is green, or this PR is the repair as `docs/agents/merging.md`, "Red on
+   main stops merges", defines it;
+7. the check `Verified line` is green on its head.
 
 It then tells the owner one line: PR, title, risk label, short SHA, plus `main has failing hidden tests:
 issue #<n>` while a `Nightly Holdout failed` issue is open. If `main` goes red afterwards, the Main guard
