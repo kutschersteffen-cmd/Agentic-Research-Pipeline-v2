@@ -197,7 +197,7 @@ export type SuggestedRule =
 export interface FormulaTree {
   field?: string; value?: RuleScalar; calc?: string; args?: FormulaTree[];
   left?: FormulaTree; op?: string; right?: FormulaTree; all?: FormulaTree[]; any?: FormulaTree[]; not?: FormulaTree;
-  call?: string; years?: number; pct?: number; abs?: number; question?: string;
+  call?: string; years?: number; pct?: number; abs?: number; question?: string; n?: number; words?: string[];
 }
 export type FormulaRule = {
   rule_id: string; when?: null; kind: "formula"; test: FormulaTree; only_if?: FormulaTree | null; sectors?: string[];

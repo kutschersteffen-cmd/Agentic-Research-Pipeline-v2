@@ -38,6 +38,9 @@ from arp.domains.argus.calculations.shares import as_text, shares_of
 from arp.normalise.parsing import to_number
 
 SEGMENT = "segment:"
+_TYPES = {"yes_no": bool, "text": str, "date": str}  # kind of field -> what its value must be
+_ANY_VALUE = {"yes_no": True, "text": "", "date": "2000-01-01"}  # stands in for a value that is not known yet
+MAX_ROUNDS = 10  # to find out which objects a way reads
 
 
 def part_name(cell: Cell) -> str:
@@ -110,6 +113,8 @@ class _Cells:
         return [self._fact(cell, f) for cell in self.of(read)]
 
     def _fact(self, cell: Cell, f: FormulaField) -> Fact:
+        if f.kind in _TYPES:
+            return Fact(cell.value if isinstance(cell.value, _TYPES[f.kind]) else None)
         value = number_of(cell)
         if value is None:
             return Fact(None)
@@ -141,7 +146,7 @@ class _Cells:
         own = frozenset(at for at, c in self.single.items() if c.value is not None)
         resolved: Resolved | None = None
         asked: list[tuple[str, int]] = []
-        for _ in range(3):  # a year can come from an object field too: what it reads is known only once that row is chosen
+        for _ in range(MAX_ROUNDS):  # a year or the condition of an `if` can come from an object field too: what it reads is known only once that row is chosen
             before, asked = asked, self._asked(calculation, tree, year, resolved)
             resolved = resolve(calculation, self.objects, asked, year, wanted, own) if asked else None
             if asked == before:
@@ -149,22 +154,21 @@ class _Cells:
         return _Way(self, resolved)
 
     def _asked(self, calculation: Calculation, tree: Tree, year: int, resolved: Resolved | None) -> list[tuple[str, int]]:
-        """What the way reads of fields with an object; a read already resolved gives its row, the others 1."""
-        asked: list[tuple[str, int]] = []
+        """What the way reads of fields with an object; a read already resolved gives its row, the others a stand-in."""
         names = {f.id: f for f in calculation.fields}
 
-        def probe(read: Read) -> list[Fact]:
-            slot = (read.field_id, read.year)
-            if read.field_id in calculation.object_fields and not read.all_rows and slot not in self.origin:
-                asked.append(slot)
-                if resolved and slot in resolved.readings:
-                    return _Way(self, resolved).facts(read)
-                f = names[read.field_id]
-                return [Fact(1.0, in_base(f.unit, percent=f.percent)[0])]  # what the row will be is not known yet
-            return self.facts(read)
+        def is_of_object(read: Read) -> bool:
+            return read.field_id in calculation.object_fields and not read.all_rows and (read.field_id, read.year) not in self.origin
 
-        calculate(tree, calculation.fields, probe, year)
-        return asked
+        def probe(read: Read) -> list[Fact]:
+            if not is_of_object(read):
+                return self.facts(read)
+            if resolved and (read.field_id, read.year) in resolved.readings:
+                return _Way(self, resolved).facts(read)
+            f = names[read.field_id]  # what the row will be is not known yet
+            return [Fact(_ANY_VALUE[f.kind])] if f.kind in _ANY_VALUE else [Fact(1.0, in_base(f.unit, percent=f.percent)[0])]
+
+        return [(read.field_id, read.year) for read in calculate(tree, calculation.fields, probe, year).reads if is_of_object(read)]
 
 
 class _Way:
@@ -327,7 +331,7 @@ def _answer_notes(inputs: tuple[Input, ...], calculation: Calculation) -> list[s
 def _state(note: str | None, inputs: tuple[Input, ...]) -> tuple[State, str | None]:
     if note:
         return "check", note
-    # An input without a cell gets here only as a part that `sum_found` left out: nobody has looked for it yet. A case settles its own.
+    # An input without a cell gets here only where the formula did without it, as `sum_found` does: nobody has looked for it yet. A case settles its own.
     still_open = dict.fromkeys(i.name for i in inputs if i.origin == "read" and (i.cell is None or not i.cell.is_settled))
     return ("waiting", f"Waits for review of {', '.join(still_open)}") if still_open else ("calculated", None)
 

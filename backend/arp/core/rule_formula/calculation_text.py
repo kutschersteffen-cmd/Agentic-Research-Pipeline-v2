@@ -5,11 +5,11 @@ shares, and the lines before it are named steps. The tree is `{"steps": [{"name"
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from typing import Any, NamedTuple
 
-from arp.core.rule_formula.reading import MAX_CHARACTERS, USAGE, _Kind, _KindCheck, _Node, _Parser, _resolve, _too_deep
-from arp.core.rule_formula.tree import TOO_LONG, YES_NO_CALLS, FormulaError, FormulaField, Tree, by_name, misfit, walk
+from arp.core.rule_formula.reading import ELSEWHERE, MAX_CHARACTERS, USAGE, _Kind, _KindCheck, _Node, _Parser, _resolve, _too_deep
+from arp.core.rule_formula.tree import TOO_LONG, YES_NO_CALLS, FormulaError, FormulaField, Tree, by_name, children, misfit, walk
 from arp.core.rule_formula.units import Unit, fit
 from arp.core.rule_formula.writing import write
 
@@ -44,6 +44,7 @@ class _LineParser(_Parser):
         "value_in": "Write value_in([Field], [Base year]).",
         "shares": "Write shares([Parts], [Group], [Total]).",
     }
+    elsewhere = ELSEWHERE | {"falls", "rises"}
 
     def call_parts(self, name: str, args: list[_Node], percent: bool) -> dict[str, Any] | None:
         if name == "value_in":
@@ -78,15 +79,23 @@ def _lines(text: str) -> list[_Line]:
     return lines
 
 
+def _number_parts(node: _Node) -> Iterator[_Node]:
+    """The node and everything in it that must be a number: all but the condition of an `if`."""
+    yield node
+    for child in children(node)[1:] if node.get("call") == "if" else children(node):
+        yield from _number_parts(child)
+
+
 def _check_gives_a_number(line: _Node, *, last: bool) -> None:
     for node in walk(line):
-        call = node.get("call")
-        if call == "answer":
+        if node.get("call") == "answer":
             raise FormulaError(ASKS, node.span)
+        if node.get("call") == "shares" and not (last and node is line):
+            raise FormulaError(SHARES_ALONE, node.span)
+    for node in _number_parts(line):
+        call = node.get("call")
         if node.keys() & {"op", "all", "any", "not"} or call in YES_NO_CALLS or isinstance(node.get("value"), bool):
             raise FormulaError(YES_OR_NO, node.span)
-        if call == "shares" and not (last and node is line):
-            raise FormulaError(SHARES_ALONE, node.span)
 
 
 class _Names:
@@ -133,8 +142,6 @@ class _NumberCheck(_KindCheck):
         f = self.by_id[node["field"]]
         if f.id == self.result.id:
             raise FormulaError(OWN_RESULT, node.name_span)
-        if f.kind in ("yes_no", "text"):
-            raise FormulaError(f"{f.name} is not a number.", node.name_span)
         return super().of_field(node)
 
     def call(self, node: _Node) -> _Kind:
@@ -147,6 +154,10 @@ class _NumberCheck(_KindCheck):
         return super().call(node)
 
     def number(self, line: _Node) -> Unit | None:
+        for node in _number_parts(line):
+            f = self.by_id.get(node.get("field"))
+            if f and f.kind in ("yes_no", "text") and f.id != self.result.id and node.get("call") != "year":
+                raise FormulaError(f"{f.name} is not a number.", node.name_span)
         kind = self.kind_of(line)
         if kind.kind != "number":  # a text in quotes
             raise self.misfit(line)

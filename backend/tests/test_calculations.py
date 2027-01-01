@@ -74,7 +74,16 @@ def _solve(ways: list[str] | str, cells: list[Cell], result=SHARE, *, answers=No
     ("A = 1\nyear_before([A])", "Write year_before([Field]).", (6, 22)),
     ("[Plan approved] * 2", "Plan approved is not a number.", (0, 15)),
     ("[Revenue by industry] * 2", "Revenue by industry is not a number.", (0, 21)),
-    ("[Report date] * 2", "Report date is a date. A formula cannot use dates.", (0, 13)),
+    ("[Report date] * 2", "Report date is a date. Compare it with a date, or write year([Report date]).", (0, 13)),
+    ("if([Plan approved], [Renewable energy] > 1, 2)", "A calculation needs a number, not yes or no.", (20, 42)),
+    ("if([Plan approved], [Plan approved], 2)", "Plan approved is not a number.", (20, 35)),
+    ("if([Plan approved] = 1, 1, 2)", "Both sides must be of the same kind.", (3, 22)),
+    ('if([Plan approved], "high", "low")', "“if([Plan approved] = yes, \"high\", \"low\")” does not fit here.", (0, 34)),
+    ("if(falls([Fossil energy], 3), 1, 2)", "falls cannot be used here.", (3, 8)),
+    ("rises([Fossil energy], 3)", "rises cannot be used here.", (0, 5)),
+    ('lookup("Grid factors") * 2', "lookup cannot be used here.", (0, 6)),
+    ('if(answer("x?"), 1, 2)', "A calculation cannot ask the report.", (3, 15)),
+    ("if([Renewable share] > 1, 1, 2)", "A calculation cannot read its own result.", (3, 20)),
     ('"a"', "“a” does not fit here.", (0, 3)),
     ("year_before([Renewable share])", "A calculation cannot read its own result.", (12, 29)),
     ("value_in([Renewable share], 2020)", "A calculation cannot read its own result.", (9, 26)),
@@ -176,6 +185,50 @@ def test_the_next_way_is_tried_when_an_input_is_missing():  # the values of AC-2
     assert _solve([W1, W2], []).reason == "Missing: Renewable energy, Total energy use"
     assert _solve([W2, W1], []).reason == "Missing: Renewable energy, Total energy use"
     assert _solve(["[Total energy use] / [Total energy use] / 0", W2], ALPHA + BETA).reason == "Division by zero."  # no reason to look further
+
+
+def _any(text: str, *cells: Cell) -> Result:
+    return _solve(text, list(cells), FormulaField("n", "Any", "number"))
+
+
+APPROVED, REFUSED = Cell("ok", 2025, True), Cell("ok", 2025, False)
+
+
+def test_only_the_chosen_part_of_an_if_is_read():
+    text = "if([Plan approved], [Renewable energy] + 1, [Fossil energy]) * 2"
+    got = _any(text, APPROVED, *_cells(ren=10))
+    assert (got.state, got.value, got.worked) == ("calculated", 22, "(10 + 1) × 2 = 22")
+    assert [i.name for i in got.inputs] == ["Plan approved", "Renewable energy"]
+    assert _any(text, REFUSED, *_cells(ren=10)).reason == "Missing: Fossil energy"
+    assert _any(text, *_cells(ren=10)).reason == "Missing: Plan approved"
+    none = _any("if([Plan approved], 1)", REFUSED)
+    assert (none.state, none.reason) == ("refused", "No case applies.")
+
+
+def test_a_step_of_the_part_that_is_not_chosen_holds_nothing_back():
+    text = "Twice = [Fossil energy] * 2\nMore = [Twice] + 1\nLess = [Renewable energy] - 1\nif([Plan approved], [Less], [More])"
+    still_open = Cell("fos", 2025, 5, "MWh", "needs_you")
+    got = _any(text, APPROVED, still_open, *_cells(ren=10))
+    assert (got.state, got.worked) == ("calculated", "Less = 10 - 1\n9 = 9")
+    assert [i.name for i in got.inputs] == ["Renewable energy", "Plan approved"]
+    other = _any(text, REFUSED, still_open, *_cells(ren=10))
+    assert (other.state, other.worked) == ("waiting", "Twice = 5 × 2\nMore = 10 + 1\n11 = 11")
+
+
+@pytest.mark.parametrize("text, cells, value, worked", [
+    ("max([Renewable energy], 600) * 0.4", _cells(ren=1000), 400, "max(1,000, 600) × 0.4 = 400"),
+    ("min([Renewable energy], -5) + 1", _cells(ren=1000), -4, "min(1,000, -5) + 1 = -4"),
+    ("year([Report date]) - [Base year]", [Cell("day", 2025, "2025-03-31"), Cell("base", 2025, 2019)], 6, 'year("2025-03-31") - 2,019 = 6'),
+    ('if([Revenue by industry] = "coal", 1, 2)', [Cell("by_industry", 2025, "Coal")], 1, "1 = 1"),
+    ('if(contains([Revenue by industry], "oil", "coal"), 1, 2)', [Cell("by_industry", 2025, "Gas")], 2, "2 = 2"),
+    ('if([Report date] >= "2025-01-01", 1, 2)', [Cell("day", 2025, "2024-12-31")], 2, "2 = 2"),
+    ("if(at_least(1, [Plan approved], [Renewable energy] > 5), 1, 2)", _cells(ren=6), 1, "1 = 1"),
+    ("if(found([Renewable energy]), 1, 2)", _cells(ren=6), 1, "1 = 1"),
+    ("if(found([Renewable energy]), 1, 2)", _cells(ren=None), 2, "2 = 2"),  # the report was read and does not give it
+])
+def test_the_new_functions_in_a_calculation(text, cells, value, worked):
+    got = _any(text, *cells)
+    assert (got.value, got.worked) == (value, worked)
 
 
 def test_values_of_other_years():  # the values of AC-5, AC-6

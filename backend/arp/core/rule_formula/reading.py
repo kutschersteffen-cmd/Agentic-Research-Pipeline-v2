@@ -10,6 +10,7 @@ from typing import Any, Literal, NamedTuple
 from arp.core.rule_formula.tree import (
     COMPARE,
     MAX_NODES,
+    MAX_PARTS,
     MAX_TREE_DEPTH,
     TOO_LONG,
     YES_NO_CALLS,
@@ -18,6 +19,7 @@ from arp.core.rule_formula.tree import (
     Tree,
     by_name,
     children,
+    full_date,
     is_number,
     misfit,
     walk,
@@ -49,7 +51,15 @@ USAGE = {
     "found": "Write found([Field]).",
     "abs": "Write abs(a).",
     "answer": 'Write answer("question").',
+    "if": "Write if(condition, a, b) or if(condition, a).",
+    "at_least": "Write at_least(2, a, b, c), with conditions after the number.",
+    "min": "Write min(a, b).",
+    "max": "Write max(a, b).",
+    "contains": 'Write contains([Field], "word").',
+    "year": "Write year([Date field]).",
 }
+ELSEWHERE = {"lookup", "nearest", "peer_rank"}  # functions of the language that this place does not have
+_FIELD_KINDS = {"total": "number", "falls": "number", "rises": "number", "contains": "text", "year": "date"}  # what the field in a function must be
 
 
 class _Node(dict):
@@ -88,6 +98,7 @@ class _Parser:
     """Spelling and structure only: field names stay as typed, kinds and units are not looked at. One method per level, loosest first."""
 
     usage = USAGE
+    elsewhere = ELSEWHERE
 
     def __init__(self, text: str, start: int = 0, end: int | None = None) -> None:
         self.tokens, self.at, self.nested = _tokens(text, start, len(text) if end is None else end), 0, 0
@@ -110,7 +121,7 @@ class _Parser:
             return FormulaError(NOT_FINISHED, span)
         if token.value == "%":
             return FormulaError(PERCENT_SIGN, span)
-        if token.kind == "word" and token.value.lower() not in {*self.usage, "yes", "no", "and", "or", "not"}:
+        if token.kind == "word" and token.value.lower() not in {*self.usage, *self.elsewhere, "yes", "no", "and", "or", "not"}:
             return FormulaError(f"“{token.typed}” is not a function. Field names stand in [ ].", span)
         return FormulaError(misfit(token.typed), span)
 
@@ -198,6 +209,8 @@ class _Parser:
             return self.number(number)
         if word := self.take("word", "yes", "no"):
             return self.node(start, value=word.value.lower() == "yes")
+        if word := self.take("word", *self.elsewhere):
+            raise FormulaError(f"{word.value.lower()} cannot be used here.", (word.start, word.end))
         if self.token.kind == "word" and self.token.value.lower() in self.usage:
             return self.call()
         if self.take("sign", "("):
@@ -249,6 +262,9 @@ class _Parser:
         return args, percent
 
 
+LISTS = {"abs": (1, 1), "sum_found": (1, math.inf), "if": (2, 3), "min": (2, MAX_PARTS), "max": (2, MAX_PARTS)}  # functions that take parts only: fewest, most
+
+
 def _call_parts(name: str, args: list[_Node], percent: bool) -> dict[str, Any] | None:
     """What a function call keeps of its arguments; None when their number or form is wrong."""
     first = args[0] if args else None
@@ -258,8 +274,16 @@ def _call_parts(name: str, args: list[_Node], percent: bool) -> dict[str, Any] |
     if name in ("falls", "rises"):
         right = len(args) == 2 and set(first) == {"field"} and args[1].get("value") in range(2, 11)
         return {"field": first["field"], "years": args[1]["value"]} if right else None
-    if name in ("abs", "sum_found"):
-        return {"args": args} if args and (name == "sum_found" or len(args) == 1) else None
+    if name in LISTS:
+        fewest, most = LISTS[name]
+        return {"args": args} if fewest <= len(args) <= most else None
+    if name == "at_least":
+        n, conditions = first and first.get("value"), args[1:]
+        return {"n": n, "args": conditions} if type(n) is int and 1 <= n <= len(conditions) and 2 <= len(conditions) <= MAX_PARTS else None
+    if name == "contains":
+        words = [a.get("value") for a in args[1:]]
+        right = args and set(first) == {"field"} and 1 <= len(words) <= MAX_PARTS and all(isinstance(w, str) and w.strip() for w in words)
+        return {"field": first["field"], "words": words} if right else None
     if len(args) != 1:
         return None
     if name == "answer":
@@ -341,12 +365,31 @@ class _KindCheck:
     def of_field(self, node: _Node) -> _Kind:
         f = self.by_id[node["field"]]
         if f.kind == "date":
-            raise FormulaError(f"{f.name} is a date. A formula cannot use dates.", node.name_span)
+            raise self.no_date(node)
         if f.kind == "made":
             raise FormulaError(f"{f.name} is made from other fields. A rule cannot use it.", node.name_span)
         return _Kind(f.kind, self.unit_of(f) if f.kind == "number" else None, f if f.choices else None)
 
+    def is_date(self, node: _Node) -> bool:
+        return set(node) == {"field"} and self.by_id[node["field"]].kind == "date"
+
+    def no_date(self, node: _Node) -> FormulaError:
+        name = self.by_id[node["field"]].name
+        return FormulaError(f"{name} is a date. Compare it with a date, or write year([{name}]).", node.name_span)
+
+    def dates(self, a: _Node, b: _Node) -> _Kind:
+        """A date field beside another one or a typed date."""
+        field, other = (a, b) if self.is_date(a) else (b, a)
+        typed = other.get("value")
+        if isinstance(typed, str) and full_date(typed) != typed:
+            raise FormulaError(f"“{typed}” is not a date. Write it like 2030-12-31.", other.span)
+        if not isinstance(typed, str) and not self.is_date(other):
+            raise self.no_date(field)
+        return _Kind("yes_no")
+
     def comparison(self, node: _Node) -> _Kind:
+        if self.is_date(node["left"]) or self.is_date(node["right"]):
+            return self.dates(node["left"], node["right"])
         left, right = self.kind_of(node["left"]), self.kind_of(node["right"])
         if left.kind != right.kind:
             raise FormulaError(OTHER_KIND, node.span)
@@ -387,19 +430,44 @@ class _KindCheck:
     def call(self, node: _Node) -> _Kind:
         name = node["call"]
         if "field" in node:
-            held = self.of_field(node)
-            if name in ("total", "falls", "rises") and held.kind != "number":
-                raise FormulaError(USAGE[name], node.span)
-            return _Kind("yes_no") if name in YES_NO_CALLS else held
+            return self.field_call(node)
         if "question" in node:
             return _Kind("yes_no")
+        if name == "at_least":
+            node["args"] = [self.statement(part) for part in node["args"]]
+            return _Kind("yes_no")
+        if name == "if":
+            return self.choice(node)
         kinds = [self.kind_of(a) for a in node["args"]]
         if any(k.kind != "number" for k in kinds):
             raise FormulaError(USAGE[name], node.span)
-        unit = kinds[0].unit
-        for part, kind in zip(node["args"][1:], kinds[1:], strict=True):
-            unit = self.same_unit(node, node["args"][0], unit, part, kind.unit)
+        unit = self.common_unit(node, node["args"], kinds)
         return _Kind("yes_no") if name in YES_NO_CALLS else _Kind("number", unit)
+
+    def common_unit(self, node: _Node, parts: list[_Node], kinds: list[_Kind]) -> Unit | None:
+        unit = kinds[0].unit
+        for part, kind in zip(parts[1:], kinds[1:], strict=True):
+            unit = self.same_unit(node, parts[0], unit, part, kind.unit)
+        return unit
+
+    def field_call(self, node: _Node) -> _Kind:
+        """A function of one field."""
+        name = node["call"]
+        if self.by_id[node["field"]].kind == "date" and name in ("year", "found"):
+            return _Kind("number" if name == "year" else "yes_no")
+        held = self.of_field(node)
+        if held.kind != _FIELD_KINDS.get(name, held.kind):
+            raise FormulaError(USAGE[name], node.span)
+        return _Kind("yes_no") if name in YES_NO_CALLS else held
+
+    def choice(self, node: _Node) -> _Kind:
+        """`if`: a condition and one or two results of one kind."""
+        condition, *results = node["args"]
+        node["args"][0] = self.statement(condition)
+        kinds = [self.kind_of(part) for part in results]
+        if len({k.kind for k in kinds}) > 1:
+            raise FormulaError(OTHER_KIND, node.span)
+        return _Kind(kinds[0].kind, self.common_unit(node, results, kinds))
 
 
 def parse(text: str, fields: list[FormulaField], *, limit: int | None = MAX_CHARACTERS, beside: Tree | None = None) -> Tree:

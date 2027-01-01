@@ -225,3 +225,13 @@ def test_the_scope_check_ignores_rows_of_objects():  # the order of checks: scop
     way = read_way(f"{G} + 0 * [Plain number] / [Plain number]", GREEN, FIELDS)
     made = solve(Calculation(GREEN, FIELDS, [way], None, None, OBJECTS), cells, 2025)
     assert (made.state, made.reason) == ("calculated", None)  # the basis of the plain number is the only one, and the rows of objects have none to compare
+
+
+def test_the_condition_of_an_if_decides_which_objects_are_read():
+    """What the condition says is known only once its own object is chosen; the part that is not chosen must not take part in the choice."""
+    cells = [*alpha(), *beta()[:2]]
+    text = "if([Energy total] > {}, [Current level], [Scope 2])"
+    low = run(text.format(500), cells, USED, figures={"s2": "market"})
+    assert (low.state, low.value, [i.name for i in low.inputs]) == ("calculated", 20, ["Energy total", "Scope 2"])
+    high = run(text.format(300), cells, USED, figures={"s2": "market"})
+    assert (high.state, high.value, [i.name for i in high.inputs]) == ("calculated", 160, ["Energy total", "Current level"])

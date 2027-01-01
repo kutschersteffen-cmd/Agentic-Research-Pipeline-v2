@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import fixture from "../../backend/tests/fixtures/rule_formulas.json";
 import { api } from "../src/api/client";
 import {
-  holders, inFormula, listName, inputOfRule, inputProblem, matching, NEW_FORMULA, piecesOf, releaseProblem, ruleOf, valueOf, withField, withReady, type Checked, type Problem,
+  holders, inFormula, listName, inputOfRule, inputProblem, kindOf, matching, NEW_FORMULA, piecesOf, releaseProblem, ruleOf, valueOf, withField, withReady, type Checked, type Problem,
 } from "../src/features/transition/workbench/formulaForm";
 import { READY_RULES } from "../src/features/transition/workbench/readyRules";
 import { WorkbenchScreen } from "../src/features/transition/workbench/WorkbenchScreen";
@@ -87,17 +87,18 @@ describe("the formula form", () => {
 
   it("offers fields that start with the typed text first, without those a formula cannot read", () => {
     const fields = [field("a", "Total tax"), field("b", "Taxonomy turnover"), field("c", "Tax date", { data_type: "date" }), field("d", "Taxes made", { computed_from: {} as never }), field("e", "Taxes")];
-    expect(matching("tax", fields).map((f) => f.name)).toEqual(["Taxonomy turnover", "Taxes", "Total tax"]);
-    expect(matching("", fields)).toHaveLength(3);
+    expect(matching("tax", fields).map((f) => f.name)).toEqual(["Taxonomy turnover", "Tax date", "Taxes", "Total tax"]);
+    expect(matching("", fields)).toHaveLength(4);
+    expect(kindOf(fields[2])).toBe("Date");
   });
 
   it("reads typed example values", () => {
-    const fields = [field("n", "N"), field("y", "Y", { data_type: "boolean" }), field("t", "T", { data_type: "string" })];
+    const fields = [field("n", "N"), field("y", "Y", { data_type: "boolean" }), field("t", "T", { data_type: "string" }), field("d", "D", { data_type: "date" })];
     const read = (key: string, text: string) => valueOf(key, text, fields);
     expect([read("n", "1,200,000.5"), read("n@-1", "-3"), read("n", "1.9e9"), read("n", " ")]).toEqual([1200000.5, -3, 1.9e9, undefined]);
     expect(["1,5", "12 %", "x", "1 2"].map((v) => read("n", v))).toEqual([null, null, null, null]);
     expect([read("n@all", "10 + 1e+3"), read("n@all", "10 +"), read("n@all", "7")]).toEqual([[10, 1000], null, [7]]);
-    expect([read("y", "yes"), read("y", "no"), read("t", "coal"), read("gone", "1")]).toEqual([true, false, "coal", undefined]);
+    expect([read("y", "yes"), read("y", "no"), read("t", "coal"), read("d", "2025-03-31"), read("gone", "1")]).toEqual([true, false, "coal", "2025-03-31", undefined]);
     const input = { ...NEW_FORMULA, examples: [{ values: { n: "x" }, expect: "kept" as const }] };
     expect(inputProblem(input, ["n"], fields)).toBe("Example 1 has a value that is no number. Write it like 1200000 or 0.4.");
     expect(inputProblem(input, ["y"], fields)).toBeNull(); // the formula does not read it any more

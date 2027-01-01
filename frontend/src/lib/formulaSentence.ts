@@ -50,7 +50,7 @@ const ALONE = 5;
 /** How tightly a part holds together; 0: always in parentheses inside a calculation. */
 function levelOf(node: FormulaTree): number {
   if (node.calc) return LEVEL[node.calc];
-  const isStatement = node.all || node.any || node.not || node.op || ["about", "falls", "rises", "found", "abs", "answer"].includes(node.call ?? "");
+  const isStatement = node.all || node.any || node.not || node.op || ["about", "falls", "rises", "found", "abs", "answer", "at_least", "contains", "if"].includes(node.call ?? "");
   return isStatement ? 0 : ALONE;
 }
 
@@ -67,12 +67,17 @@ export function formulaSentence({ test, only_if, sectors }: FormulaRule, fields:
   const name = (id: string | undefined) => fields.find((f) => f.field_id === id)?.name ?? id ?? "";
   const inside = (node: FormulaTree, least: number) => (levelOf(node) >= least ? say(node) : `(${say(node)})`);
   const compared = (node: FormulaTree) => (node.call === "abs" ? say(node) : inside(node, 1));
-  const statement = (node: FormulaTree) => ((node.all || node.any) && !isBetween(node) ? `(${say(node)})` : say(node));
+  const statement = (node: FormulaTree) => (((node.all || node.any) && !isBetween(node)) || node.call === "if" ? `(${say(node)})` : say(node));
 
   function calculation(sign: string, args: FormulaTree[]): string {
     if (sign === "neg") return `−${inside(args[0], LEVEL.neg)}`;
     if (sign === "^") return `${inside(args[0], ALONE)} ^ ${inside(args[1], LEVEL.neg)}`;
     return args.map((part, i) => inside(part, LEVEL[sign] + (i ? 1 : 0))).join(` ${SIGNS[sign]} `);
+  }
+
+  function choice([condition, result, otherwise]: FormulaTree[]): string {
+    const last = !otherwise ? "nothing" : otherwise.call === "if" ? say(otherwise) : statement(otherwise);
+    return `${statement(result)} if ${statement(condition)}, otherwise ${last}`;
   }
 
   function call(node: FormulaTree): string {
@@ -84,6 +89,12 @@ export function formulaSentence({ test, only_if, sectors }: FormulaRule, fields:
         const [part] = args;
         return part.calc === "-" && part.args?.length === 2 ? `the gap between ${part.args.map(compared).join(" and ")}` : `the size of ${inside(part, ALONE)}`;
       }
+      case "if": return choice(args);
+      case "at_least": return `at least ${node.n} of these hold: ${args.map((part) => `(${say(part)})`).join(", ")}`;
+      case "min": return `the smallest of (${args.map(compared).join(", ")})`;
+      case "max": return `the largest of (${args.map(compared).join(", ")})`;
+      case "contains": return `${name(node.field)} contains ${node.words!.length > 1 ? "one of " : ""}${node.words!.map((word) => `“${word}”`).join(", ")}`;
+      case "year": return `the year of ${name(node.field)}`;
       case "year_before": return `${name(node.field)} a year earlier`;
       case "total": return `the total of all ${name(node.field)} rows`;
       case "found": return `${name(node.field)} is reported`;
