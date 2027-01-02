@@ -410,11 +410,23 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
           <Fold title="Board">
             {() => (
               <>
-                <div className="ag-next" style={{ marginBottom: 8 }}>
-                  <button type="button" className="secondary ag-btn" onClick={() => void downloadBoardFile("chat", lastTurn.thread_id, "md")}>Export Markdown</button>
-                  <button type="button" className="secondary ag-btn" onClick={() => void downloadBoardFile("chat", lastTurn.thread_id, "html")}>Export HTML</button>
+                <div className="ag-next ag-board-actions">
+                  <button
+                    type="button"
+                    className="secondary ag-btn"
+                    onClick={() => void act(() => downloadBoardFile("chat", lastTurn.thread_id, "md"), "Could not export board as Markdown")}
+                  >
+                    Export Markdown
+                  </button>
+                  <button
+                    type="button"
+                    className="secondary ag-btn"
+                    onClick={() => void act(() => downloadBoardFile("chat", lastTurn.thread_id, "html"), "Could not export board as HTML")}
+                  >
+                    Export HTML
+                  </button>
                 </div>
-                <AgentBoard kind="chat" planId={lastTurn.thread_id} planStatus={lastTurn.status} idPrefix="agent-chat-board" />
+                <AgentBoard key={lastTurn.thread_id} kind="chat" planId={lastTurn.thread_id} planStatus={lastTurn.status} idPrefix="agent-chat-board" />
               </>
             )}
           </Fold>

@@ -424,6 +424,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/agent/turns/deliverable/{fmt}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Export Turn Deliverable
+         * @description Universal 8-format deliverable export (docx, xlsx, pptx, pdf, md, html, csv, json) with disclosure guard.
+         */
+        post: operations["export_turn_deliverable_api_agent_turns_deliverable__fmt__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/agent/turns/export/{fmt}": {
         parameters: {
             query?: never;
@@ -435,7 +455,7 @@ export interface paths {
         put?: never;
         /**
          * Export Turn
-         * @description The answer as one file; the disclosure guard answers 422 as for the Word export.
+         * @description The answer as Word, PowerPoint, Excel, or PDF; the disclosure guard answers 422 as for the Word export.
          */
         post: operations["export_turn_api_agent_turns_export__fmt__post"];
         delete?: never;
@@ -52490,12 +52510,47 @@ export interface operations {
             };
         };
     };
-    export_turn_api_agent_turns_export__fmt__post: {
+    export_turn_deliverable_api_agent_turns_deliverable__fmt__post: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 fmt: "docx" | "xlsx" | "pptx" | "pdf" | "md" | "html" | "csv" | "json";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TurnExportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_turn_api_agent_turns_export__fmt__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fmt: "docx" | "xlsx" | "pptx" | "pdf";
             };
             cookie?: never;
         };

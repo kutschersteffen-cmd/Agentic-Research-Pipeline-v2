@@ -30,7 +30,7 @@ export function MiniAppFrame({ title, html, asks, onAsk }: { title: string; html
         <button type="button" className="secondary agent-miniapp-enter" onClick={() => frame.current?.focus()}>Scroll the mini-app</button>
         <button type="button" className="secondary ag-btn" onClick={download}>Download HTML</button>
       </div>
-      <iframe ref={frame} className="agent-miniapp" title={title} sandbox={MINIAPP_SANDBOX} srcDoc={srcDoc} />
+      <iframe ref={frame} className="agent-miniapp" title={title} tabIndex={0} sandbox={MINIAPP_SANDBOX} srcDoc={srcDoc} />
       {asks.length > 0 && (
         <div className="agent-miniapp-asks" role="group" aria-label="Ask a follow-up">
           {asks.map((q, i) => <button key={i} type="button" className="secondary" onClick={() => onAsk(q)}>{q}</button>)}

@@ -113,23 +113,57 @@ def render_turn_html(payload: dict[str, Any], scan: Any) -> bytes:
     return answer_html(payload, company_names(payload.get("result")), scan).encode("utf-8")
 
 
+_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+
+
+def _csv_safe(value: str) -> str:
+    return f"'{value}" if value.startswith(_FORMULA_PREFIXES) else value
+
+
 def render_turn_csv(payload: dict[str, Any]) -> bytes:
-    """Render the primary table (or key figures) of an AgentTurn as UTF-8 CSV."""
+    """Render the primary table (or key figures) of an AgentTurn as formula-safe UTF-8 CSV."""
     buf = io.StringIO()
     writer = csv.writer(buf)
     result = payload.get("result")
     tables = answer_tables(result, company_names(result))
-    if tables:
-        _title, rows = tables[0]
+    non_empty = [(t, r) for t, r in tables if r]
+    if non_empty:
+        _title, rows = non_empty[0]
         cols = list(rows[0].keys())
-        writer.writerow(cols)
+        writer.writerow([_csv_safe(str(c)) for c in cols])
         for row in rows:
-            writer.writerow([format_value(str(c), row.get(c)) for c in cols])
+            writer.writerow([_csv_safe(format_value(str(c), row.get(c))) for c in cols])
     else:
         writer.writerow(["metric", "value"])
         for key, label, val in answer_figures(result):
-            writer.writerow([label, format_value(key, val)])
+            writer.writerow([_csv_safe(str(label)), _csv_safe(format_value(key, val))])
     return buf.getvalue().encode("utf-8")
+
+
+def build_ui_blocks(payload: dict[str, Any]) -> list[UiBlock]:
+    """Deterministically derive Tier-1 Generative UI blocks (`kpi_grid`, `data_table`) from a structured AgentTurn."""
+    blocks: list[UiBlock] = []
+    result = payload.get("result")
+    figs = answer_figures(result)
+    if figs:
+        blocks.append(UiBlock(
+            block_id="auto-kpi-grid",
+            tier=1,
+            kind="kpi_grid",
+            title="Key Figures",
+            data={"items": [{"label": lbl, "value": format_value(k, v)} for k, lbl, v in figs[:8]]},
+        ))
+    for idx, (tbl_title, rows) in enumerate(answer_tables(result, company_names(result))):
+        if not rows:
+            continue
+        blocks.append(UiBlock(
+            block_id=f"auto-table-{idx}",
+            tier=1,
+            kind="data_table",
+            title=tbl_title,
+            data={"rows": rows[:100]},
+        ))
+    return blocks
 
 
 def render_turn_json(payload: dict[str, Any]) -> bytes:
@@ -142,6 +176,7 @@ def render_turn_json(payload: dict[str, Any]) -> bytes:
         "format_label": fmt_label,
         "narrative": narrative_text(payload),
         "figures": [{"key": k, "label": lbl, "value": v} for k, lbl, v in answer_figures(payload.get("result"))],
+        "ui_blocks": [b.model_dump(mode="json") for b in build_ui_blocks(payload)],
         "result": payload.get("result"),
     }
     return (json.dumps(out, indent=2, default=str, ensure_ascii=False) + "\n").encode("utf-8")

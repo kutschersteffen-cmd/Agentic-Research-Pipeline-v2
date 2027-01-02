@@ -22,12 +22,12 @@ describe("Agent OS Frontend Components (AC-11)", () => {
       />,
     );
     expect(screen.getByText("accepted")).toBeTruthy();
-    expect(screen.getByText("1 simulated")).toBeTruthy();
-    expect(screen.getByText("2 source conflicts")).toBeTruthy();
-    expect(screen.getByText("1 restricted (MNPI)")).toBeTruthy();
+    expect(screen.getByText(/1 simulated/)).toBeTruthy();
+    expect(screen.getByText(/2 source conflicts/)).toBeTruthy();
+    expect(screen.getByText(/1 restricted \(MNPI\)/)).toBeTruthy();
   });
 
-  it("supports Tier 1 filterable table and Tier 2 interactive_lens slider recomputation", () => {
+  it("supports Tier 1 filterable table, charts, diagrams, safe hrefs, and Tier 2 interactive_lens slider+select", () => {
     const blocks: UiBlock[] = [
       {
         block_id: "tbl-1",
@@ -42,16 +42,38 @@ describe("Agent OS Frontend Components (AC-11)", () => {
         },
       },
       {
+        block_id: "chart-1",
+        tier: 1,
+        kind: "vega_chart",
+        title: "Capex Split",
+        data: { values: [{ label: "BESS", value: 120 }, { label: "Wind", value: 80 }] },
+      },
+      {
+        block_id: "diag-1",
+        tier: 1,
+        kind: "mermaid_diagram",
+        title: "Value Chain",
+        data: { mermaid: "graph LR; A-->B" },
+      },
+      {
+        block_id: "ent-bad",
+        tier: 1,
+        kind: "entity_card",
+        title: "Untrusted Link",
+        data: { href: "javascript:alert(1)", summary: "Safe summary" },
+      },
+      {
         block_id: "lens-1",
         tier: 2,
         kind: "interactive_lens",
         title: "Carbon Cost Sensitivity",
         controls: [
           { key: "carbon_price", label: "Carbon price", control_type: "slider", default: 80, min_value: 20, max_value: 200, step: 10, unit: "EUR/t" },
+          { key: "regime", label: "Regime", control_type: "select", default: "Base", options: ["Base", "Stress"] },
         ],
         data: {
           items: [
-            { label: "Annual ETS Cost", base: 400, sensitivity: { carbon_price: 5 }, unit: "EUR m" },
+            { label: "Annual ETS Cost", base: 400, sensitivity: { carbon_price: 5 }, option_multipliers: { regime: { Base: 1, Stress: 1.5 } }, unit: "EUR m" },
           ],
         },
       },
@@ -64,11 +86,18 @@ describe("Agent OS Frontend Components (AC-11)", () => {
     expect(screen.getByText("EnBW")).toBeTruthy();
     expect(screen.queryByText("RWE")).toBeNull();
 
-    // Slide Tier 2 carbon price from 80 -> 120 (+40 * 5 = +200 -> 600 EUR m)
+    // Chart & diagram render non-empty, javascript: href blocked
+    expect(screen.getByText("BESS")).toBeTruthy();
+    expect(screen.getByText(/graph LR/)).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Open in/ })).toBeNull();
+
+    // Slide Tier 2 carbon price from 80 -> 120 (+40 * 5 = +200 -> 600 EUR m), then select Stress (*1.5 = 900)
     const slider = screen.getByLabelText("Carbon price");
     expect(screen.getByText(/400 EUR m/)).toBeTruthy();
     fireEvent.change(slider, { target: { value: "120" } });
     expect(screen.getByText(/600 EUR m/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Regime"), { target: { value: "Stress" } });
+    expect(screen.getByText(/900 EUR m/)).toBeTruthy();
   });
 
   it("runs 2-click Inspect -> Confirm & Run for medium/high risk Kinetic Actions", async () => {
@@ -112,7 +141,7 @@ describe("Agent OS Frontend Components (AC-11)", () => {
     // Click 1: Inspect changes
     fireEvent.click(screen.getByRole("button", { name: "Inspect changes" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Confirm & Run" })).toBeTruthy());
-    expect(screen.getByText("Consumes worker slot")).toBeTruthy();
+    expect(screen.getByText(/Consumes worker slot/)).toBeTruthy();
 
     // Click 2: Confirm & Run (passes preview_hash)
     fireEvent.click(screen.getByRole("button", { name: "Confirm & Run" }));

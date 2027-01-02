@@ -88,7 +88,7 @@ def _board(dsn: str, board_ref: str, owner: str | None) -> Source:
     if not sep or kind not in ("chat", "plan", "exploration"):
         kind, bid = "chat", board_ref
     store = BoardStore(dsn)
-    if not store.thread_exists(kind, bid):
+    if not store.thread_exists(kind, bid, owner=owner):
         raise SourceNotFound(board_ref)
     return Source("board", board_ref, blocks=store.blocks(kind, bid))
 

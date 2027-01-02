@@ -39,10 +39,10 @@ export function ProvenanceBar({ provenance }: { provenance?: ProvenanceSummary |
         <span key={tier} className="ag-prov-chip">{tier}: <b>{count}</b></span>
       ))}
       {alerts.map((label) => (
-        <span key={label} className="ag-prov-alert" data-signal="needs-person">{label}</span>
+        <span key={label} className="ag-prov-alert" data-signal="needs-person">! {label}</span>
       ))}
       {extraWarnings.map((w, i) => (
-        <span key={i} className="ag-prov-alert" title={w}>{w}</span>
+        <span key={i} className="ag-prov-alert" title={w}>! {w}</span>
       ))}
     </div>
   );

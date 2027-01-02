@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { API_BASE } from "../../api/client";
+import { api } from "../../api/client";
 import "./agentOs.css";
 
 export interface ActionDiffItem {
@@ -33,15 +33,8 @@ interface ReceiptResponse {
   execution_error?: string | null;
 }
 
-async function postJson<T>(path: string, body: unknown): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : `Request failed (${res.status})`);
-  return data as T;
+function isSafeHref(url: unknown): url is string {
+  return typeof url === "string" && (url.startsWith("#/") || url.startsWith("https://"));
 }
 
 /** Ergonomic 1-Click (`low`) / 2-Click inline Inspect -> Confirm & Run (`medium`/`high`) Kinetic Action card. */
@@ -63,10 +56,9 @@ export function ActionInspectCard({
     setBusy(true);
     setError(null);
     try {
-      const data = await postJson<PreviewResponse>("/api/semantic/actions/preview", {
+      const data = await api.agentPost<PreviewResponse>("/api/semantic/actions/preview", {
         action_id: action.action_id,
         payload: action.payload,
-        rationale: action.rationale ?? action.summary,
       });
       setPreview(data);
     } catch (e) {
@@ -80,7 +72,7 @@ export function ActionInspectCard({
     setBusy(true);
     setError(null);
     try {
-      const data = await postJson<ReceiptResponse>("/api/semantic/actions/execute", {
+      const data = await api.agentPost<ReceiptResponse>("/api/semantic/actions/execute", {
         action_id: action.action_id,
         payload: action.payload,
         rationale: action.rationale ?? action.summary,
@@ -95,21 +87,23 @@ export function ActionInspectCard({
     }
   }
 
-  const link = typeof receipt?.execution_result?.link === "string" ? receipt.execution_result.link : null;
+  const rawLink = receipt?.execution_result?.link;
+  const link = isSafeHref(rawLink) ? rawLink : null;
 
   return (
     <section
       className="ag-action-card"
       data-box={needsInspect && !receipt ? "decision" : undefined}
       aria-label={action.title}
+      aria-busy={busy}
     >
       <header className="ag-action-head">
         <div>
-          <span className="ag-action-domain">{action.domain}</span>
+          <span className="ag-action-domain">{action.domain.replace(/_/g, " ")}</span>
           <h4>{action.title}</h4>
         </div>
         <span className={`ag-risk-pill ag-risk-${action.risk_tier}`}>
-          {action.risk_tier === "low" ? "1-click" : `${action.risk_tier} · 2-click`}
+          {action.risk_tier === "low" ? "1-click" : `${action.risk_tier} (2-click)`}
         </span>
       </header>
       <p className="ag-action-summary">{preview?.summary ?? action.summary}</p>
@@ -136,7 +130,7 @@ export function ActionInspectCard({
             <p className="ag-action-meta">Estimated cost: <b>${preview.estimated_cost_usd.toFixed(2)}</b></p>
           )}
           {preview.warnings.map((w, i) => (
-            <p key={i} className="ag-action-warn" role="status">{w}</p>
+            <p key={i} className="ag-action-warn" role="status">! {w}</p>
           ))}
         </div>
       )}
@@ -148,20 +142,25 @@ export function ActionInspectCard({
           <span>Status: <b>{receipt.status}</b> ({receipt.action_id})</span>
           {receipt.execution_error && <span className="ag-action-error">{receipt.execution_error}</span>}
           {link && <a className="ag-action-link" href={link}>Open result</a>}
+          {receipt.status === "FAILED" && (
+            <button type="button" className="secondary ag-btn" onClick={() => setReceipt(null)}>
+              Retry
+            </button>
+          )}
         </div>
       ) : (
         <div className="ag-action-foot">
           {!needsInspect ? (
-            <button type="button" className="primary ag-btn" disabled={busy} onClick={() => void execute()}>
+            <button type="button" className="primary ag-btn" disabled={busy} aria-busy={busy} onClick={() => void execute()}>
               {busy ? "Running…" : "Run now"}
             </button>
           ) : !preview ? (
-            <button type="button" className="secondary ag-btn" disabled={busy} onClick={() => void inspect()}>
+            <button type="button" className="secondary ag-btn" disabled={busy} aria-busy={busy} onClick={() => void inspect()}>
               {busy ? "Inspecting…" : "Inspect changes"}
             </button>
           ) : (
             <>
-              <button type="button" className="primary ag-btn" disabled={busy} onClick={() => void execute(preview.preview_hash)}>
+              <button type="button" className="primary ag-btn" disabled={busy} aria-busy={busy} onClick={() => void execute(preview.preview_hash)}>
                 {busy ? "Executing…" : "Confirm & Run"}
               </button>
               <button type="button" className="secondary ag-btn" disabled={busy} onClick={() => setPreview(null)}>

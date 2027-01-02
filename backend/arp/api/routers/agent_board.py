@@ -6,8 +6,10 @@ FastAPI's validation list.
 from __future__ import annotations
 
 import asyncio
+import inspect
 import json
 import logging
+import re
 from collections.abc import Callable
 from typing import Any
 
@@ -16,17 +18,33 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from arp.agent_board.checks import BlockInvalid, check_title, checked_view, is_live, render, storable, view
 from arp.agent_board.draw import DrawRefused, draw, unverified
 from arp.agent_board.store import MAX_BLOCKS, BlockNotFound, BoardFull, BoardStore, NothingToUndo
-from arp.config import get_settings
+from arp.api.auth import current_user
+from arp.api.deps import settings_dep
+from arp.config import Settings, get_settings
 from arp.db.session import require_dsn
 from arp.platform.llm.base import LLMClient
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/agent/boards", tags=["agent-board"])
 THREAD_KINDS = ("plan", "exploration", "chat")
+_SAFE_NAME = re.compile(r"[^A-Za-z0-9_.-]+")
 
 
 def board_store() -> BoardStore:
     return BoardStore(require_dsn(get_settings()))
+
+
+async def _board_owner(thread_kind: str, request: Request, settings: Settings = Depends(settings_dep)) -> str | None:
+    """Private chat boards always resolve and enforce the signed-in owner; plan/exploration boards are team-shared."""
+    if thread_kind != "chat":
+        return None
+    override = request.app.dependency_overrides.get(current_user)
+    if override is not None:
+        user = override()
+        if inspect.isawaitable(user):
+            user = await user
+        return user.user_id
+    return (await current_user(request, settings)).user_id
 
 
 def draw_llm() -> Callable[[], LLMClient]:
@@ -36,10 +54,10 @@ def draw_llm() -> Callable[[], LLMClient]:
     return get_llm_client
 
 
-def _thread(thread_kind: str, thread_id: str, store: BoardStore) -> None:
+def _thread(thread_kind: str, thread_id: str, store: BoardStore, owner: str | None = None) -> None:
     if thread_kind not in THREAD_KINDS:
         raise HTTPException(404, "unknown thread kind")
-    if not store.thread_exists(thread_kind, thread_id):
+    if not store.thread_exists(thread_kind, thread_id, owner=owner):
         raise HTTPException(404, "thread not found")
 
 
@@ -82,9 +100,9 @@ def _out(row: dict, shown: dict | None = None, data: Any = None) -> dict:
     return out
 
 
-def _data_for(store: BoardStore, thread_kind: str, thread_id: str, rows: list[dict]) -> dict | None:
+def _data_for(store: BoardStore, thread_kind: str, thread_id: str, rows: list[dict], owner: str | None = None) -> dict | None:
     """The thread data, loaded only when a block holds a live pointer."""
-    return store.thread_data(thread_kind, thread_id) if any(is_live(r["kind"], r["source"]) for r in rows) else None
+    return store.thread_data(thread_kind, thread_id, owner=owner) if any(is_live(r["kind"], r["source"]) for r in rows) else None
 
 
 def _checked(kind: Any, title: Any, source: Any, data: Any = None) -> dict:
@@ -95,18 +113,23 @@ def _checked(kind: Any, title: Any, source: Any, data: Any = None) -> dict:
 
 
 @router.get("/{thread_kind}/{thread_id}")
-def get_board(thread_kind: str, thread_id: str, store: BoardStore = Depends(board_store)) -> dict:
-    _thread(thread_kind, thread_id, store)
+def get_board(
+    thread_kind: str,
+    thread_id: str,
+    store: BoardStore = Depends(board_store),
+    owner: str | None = Depends(_board_owner),
+) -> dict:
+    _thread(thread_kind, thread_id, store, owner=owner)
     rows = store.blocks(thread_kind, thread_id)
-    data = _data_for(store, thread_kind, thread_id, rows)
+    data = _data_for(store, thread_kind, thread_id, rows, owner=owner)
     blocks = [_out(r, data=data) for r in rows]
     return {"thread_kind": thread_kind, "thread_id": thread_id, "blocks": blocks}
 
 
-def _create(thread_kind: str, thread_id: str, body: dict, store: BoardStore) -> dict:
-    _thread(thread_kind, thread_id, store)
+def _create(thread_kind: str, thread_id: str, body: dict, store: BoardStore, owner: str | None = None) -> dict:
+    _thread(thread_kind, thread_id, store, owner=owner)
     kind, title, source = body.get("kind"), body.get("title"), body.get("source")
-    data = store.thread_data(thread_kind, thread_id) if isinstance(kind, str) and is_live(kind, source) else None
+    data = store.thread_data(thread_kind, thread_id, owner=owner) if isinstance(kind, str) and is_live(kind, source) else None
     shown = _checked(kind, title, source, data)
     origin = body.get("origin", "person")
     unverified = body.get("unverified", [])
@@ -124,10 +147,15 @@ def _create(thread_kind: str, thread_id: str, body: dict, store: BoardStore) -> 
 
 
 @router.post("/{thread_kind}/{thread_id}/blocks", status_code=201)
-async def create_block(thread_kind: str, thread_id: str, request: Request,
-                       store: BoardStore = Depends(board_store)) -> dict:
+async def create_block(
+    thread_kind: str,
+    thread_id: str,
+    request: Request,
+    store: BoardStore = Depends(board_store),
+    owner: str | None = Depends(_board_owner),
+) -> dict:
     body = await _body(request)
-    return await asyncio.to_thread(_create, thread_kind, thread_id, body, store)
+    return await asyncio.to_thread(_create, thread_kind, thread_id, body, store, owner)
 
 
 def _get_block(store: BoardStore, thread_kind: str, thread_id: str, block_id: str) -> dict:
@@ -137,8 +165,8 @@ def _get_block(store: BoardStore, thread_kind: str, thread_id: str, block_id: st
     return row
 
 
-def _patch(thread_kind: str, thread_id: str, block_id: str, body: dict, store: BoardStore) -> dict:
-    _thread(thread_kind, thread_id, store)
+def _patch(thread_kind: str, thread_id: str, block_id: str, body: dict, store: BoardStore, owner: str | None = None) -> dict:
+    _thread(thread_kind, thread_id, store, owner=owner)
     row = _get_block(store, thread_kind, thread_id, block_id)
     title = body.get("title")
     if title is not None:
@@ -149,7 +177,7 @@ def _patch(thread_kind: str, thread_id: str, block_id: str, body: dict, store: B
     source, shown, missing = body.get("source"), None, None
     d4 = source is not None and row["kind"] in ("chart", "table", "tiles")
     live = is_live(row["kind"], row["source"] if source is None else source)
-    data = store.thread_data(thread_kind, thread_id) if d4 or live else None
+    data = store.thread_data(thread_kind, thread_id, owner=owner) if d4 or live else None
     if source is not None:
         shown = _checked(row["kind"], title or row["title"], source, data)
         if d4:  # D4: a person's edit keeps the line for numbers still missing
@@ -163,28 +191,45 @@ def _patch(thread_kind: str, thread_id: str, block_id: str, body: dict, store: B
 
 
 @router.patch("/{thread_kind}/{thread_id}/blocks/{block_id}")
-async def patch_block(thread_kind: str, thread_id: str, block_id: str, request: Request,
-                      store: BoardStore = Depends(board_store)) -> dict:
+async def patch_block(
+    thread_kind: str,
+    thread_id: str,
+    block_id: str,
+    request: Request,
+    store: BoardStore = Depends(board_store),
+    owner: str | None = Depends(_board_owner),
+) -> dict:
     body = await _body(request)
-    return await asyncio.to_thread(_patch, thread_kind, thread_id, block_id, body, store)
+    return await asyncio.to_thread(_patch, thread_kind, thread_id, block_id, body, store, owner)
 
 
 @router.post("/{thread_kind}/{thread_id}/blocks/{block_id}/undo")
-def undo_block(thread_kind: str, thread_id: str, block_id: str, store: BoardStore = Depends(board_store)) -> dict:
-    _thread(thread_kind, thread_id, store)
+def undo_block(
+    thread_kind: str,
+    thread_id: str,
+    block_id: str,
+    store: BoardStore = Depends(board_store),
+    owner: str | None = Depends(_board_owner),
+) -> dict:
+    _thread(thread_kind, thread_id, store, owner=owner)
     try:
         row = store.undo(thread_kind, thread_id, block_id)
     except BlockNotFound:
         raise HTTPException(404, "block not found") from None
     except NothingToUndo:
         raise HTTPException(409, "nothing to undo") from None
-    return _out(row, data=_data_for(store, thread_kind, thread_id, [row]))
+    return _out(row, data=_data_for(store, thread_kind, thread_id, [row], owner=owner))
 
 
 @router.delete("/{thread_kind}/{thread_id}/blocks/{block_id}", status_code=204)
-def delete_block(thread_kind: str, thread_id: str, block_id: str,
-                 store: BoardStore = Depends(board_store)) -> Response:
-    _thread(thread_kind, thread_id, store)
+def delete_block(
+    thread_kind: str,
+    thread_id: str,
+    block_id: str,
+    store: BoardStore = Depends(board_store),
+    owner: str | None = Depends(_board_owner),
+) -> Response:
+    _thread(thread_kind, thread_id, store, owner=owner)
     try:
         store.delete(thread_kind, thread_id, block_id)
     except BlockNotFound:
@@ -192,9 +237,9 @@ def delete_block(thread_kind: str, thread_id: str, block_id: str,
     return Response(status_code=204)
 
 
-def _draw_checks(thread_kind: str, thread_id: str, body: dict, store: BoardStore) -> tuple[str, dict | None, dict]:
+def _draw_checks(thread_kind: str, thread_id: str, body: dict, store: BoardStore, owner: str | None = None) -> tuple[str, dict | None, dict]:
     """Every check that runs before a model call; returns the prompt, the current block and the thread data."""
-    _thread(thread_kind, thread_id, store)
+    _thread(thread_kind, thread_id, store, owner=owner)
     prompt = body.get("prompt")
     if not isinstance(prompt, str) or not 1 <= len(prompt.strip()) <= 2000:
         raise HTTPException(422, "prompt must be 1 to 2000 characters")
@@ -203,14 +248,20 @@ def _draw_checks(thread_kind: str, thread_id: str, body: dict, store: BoardStore
         current = _get_block(store, thread_kind, thread_id, body["block_id"])
     elif len(store.blocks(thread_kind, thread_id)) >= MAX_BLOCKS:
         raise HTTPException(409, "board is full (50 blocks)")
-    return prompt.strip(), current, store.thread_data(thread_kind, thread_id)  # padding never reaches the model
+    return prompt.strip(), current, store.thread_data(thread_kind, thread_id, owner=owner)  # padding never reaches the model
 
 
 @router.post("/{thread_kind}/{thread_id}/draw")
-async def draw_block(thread_kind: str, thread_id: str, request: Request, store: BoardStore = Depends(board_store),
-                     llm: Callable[[], LLMClient] = Depends(draw_llm)) -> dict:
+async def draw_block(
+    thread_kind: str,
+    thread_id: str,
+    request: Request,
+    store: BoardStore = Depends(board_store),
+    llm: Callable[[], LLMClient] = Depends(draw_llm),
+    owner: str | None = Depends(_board_owner),
+) -> dict:
     body = await _body(request)
-    prompt, current, data = await asyncio.to_thread(_draw_checks, thread_kind, thread_id, body, store)
+    prompt, current, data = await asyncio.to_thread(_draw_checks, thread_kind, thread_id, body, store, owner)
     client = llm()  # a missing model key is a configuration error, not a failed model call
     try:
         draft, shown, missing = await draw(client, prompt, data, current)
@@ -240,30 +291,39 @@ def export_board(
     thread_id: str,
     fmt: str,
     store: BoardStore = Depends(board_store),
+    owner: str | None = Depends(_board_owner),
 ) -> Response:
     """Export all blocks of an Agent Board (`plan`, `exploration`, or `chat`) as MD, HTML, JSON, DOCX, XLSX, PPTX, or PDF."""
-    from arp.agent import answer_files, deliverables
+    from arp.agent import answer_export, answer_files, deliverables
 
     if fmt not in ("md", "html", "json", "docx", "xlsx", "pptx", "pdf"):
         raise HTTPException(422, f"unsupported board export format: {fmt}")
-    _thread(thread_kind, thread_id, store)
+    _thread(thread_kind, thread_id, store, owner=owner)
     rows = store.blocks(thread_kind, thread_id)
-    data = _data_for(store, thread_kind, thread_id, rows)
+    data = _data_for(store, thread_kind, thread_id, rows, owner=owner)
     blocks = [_out(r, data=data) for r in rows]
+    md_bytes = deliverables.render_board_md(thread_kind, thread_id, blocks)
+    md_text = md_bytes.decode("utf-8")
+    export_payload = {"question": f"ARP Canvas Board ({thread_kind}: {thread_id})", "narrative": md_text, "result": {}}
+    try:
+        answer_export.checked_scan(export_payload, allow_blocked=False)
+    except answer_export.DisclosureBlockedError as exc:
+        raise HTTPException(422, detail={"message": str(exc), "scan": exc.scan.to_dict()}) from exc
+
     if fmt == "md":
-        body = deliverables.render_board_md(thread_kind, thread_id, blocks)
+        body = md_bytes
     elif fmt == "html":
         body = deliverables.render_board_html(thread_kind, thread_id, blocks)
     elif fmt == "json":
         body = deliverables.render_board_json(thread_kind, thread_id, blocks)
     else:
-        md_text = deliverables.render_board_md(thread_kind, thread_id, blocks).decode("utf-8")
-        body = answer_files.render_answer(
-            fmt,  # type: ignore[arg-type]
-            {"question": f"ARP Canvas Board ({thread_kind}: {thread_id})", "narrative": md_text, "result": {}},
-        )
-    return Response(
-        body,
-        media_type=answer_files.MEDIA[fmt],
-        headers={"Content-Disposition": f'attachment; filename="arp-board-{thread_id}.{fmt}"'},
-    )
+        body = answer_files.render_answer(fmt, export_payload)  # type: ignore[arg-type]
+
+    safe_tid = _SAFE_NAME.sub("_", thread_id)[:64] or "board"
+    headers = {
+        "Content-Disposition": f'attachment; filename="arp-board-{safe_tid}.{fmt}"',
+        "X-Content-Type-Options": "nosniff",
+    }
+    if fmt == "html":
+        headers["Content-Security-Policy"] = "sandbox"
+    return Response(body, media_type=answer_files.MEDIA[fmt], headers=headers)

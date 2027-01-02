@@ -36,6 +36,10 @@ export interface UiBlock {
 
 type Row = Record<string, unknown>;
 
+function isSafeHref(url: unknown): url is string {
+  return typeof url === "string" && (url.startsWith("#/") || url.startsWith("https://"));
+}
+
 function DataTableBlock({ title, rows }: { title: string; rows: Row[] }) {
   const [query, setQuery] = useState("");
   const [sortCol, setSortCol] = useState<string | null>(null);
@@ -72,12 +76,15 @@ function DataTableBlock({ title, rows }: { title: string; rows: Row[] }) {
           onChange={(e) => setQuery(e.target.value)}
         />
       </div>
-      <div className="ag-ui-table-wrap">
+      <div className="ag-ui-table-wrap" tabIndex={0} role="region" aria-label={title}>
         <table className="ag-ui-table">
           <thead>
             <tr>
               {cols.map((col) => (
-                <th key={col}>
+                <th
+                  key={col}
+                  aria-sort={sortCol === col ? (sortAsc ? "ascending" : "descending") : "none"}
+                >
                   <button type="button" className="ag-ui-sort" onClick={() => toggleSort(col)}>
                     {col} {sortCol === col ? (sortAsc ? "↑" : "↓") : ""}
                   </button>
@@ -114,6 +121,7 @@ function InteractiveLensBlock({ block }: { block: UiBlock }) {
         label: string;
         base: number;
         sensitivity?: Record<string, number>;
+        option_multipliers?: Record<string, Record<string, number>>;
         unit?: string;
       }[],
     [block.data.items],
@@ -129,6 +137,8 @@ function InteractiveLensBlock({ block }: { block: UiBlock }) {
           val += (cur - ctrl.default) * factor;
         } else if (typeof cur === "boolean" && cur && factor !== 0) {
           val += factor;
+        } else if (typeof cur === "string" && item.option_multipliers?.[ctrl.key]?.[cur] != null) {
+          val *= item.option_multipliers[ctrl.key][cur];
         }
       }
       return { ...item, value: Math.round(val * 100) / 100 };
@@ -158,6 +168,17 @@ function InteractiveLensBlock({ block }: { block: UiBlock }) {
                 onChange={(e) => setValues((prev) => ({ ...prev, [ctrl.key]: Number(e.target.value) }))}
               />
             )}
+            {ctrl.control_type === "select" && (
+              <select
+                aria-label={ctrl.label}
+                value={String(values[ctrl.key] ?? "")}
+                onChange={(e) => setValues((prev) => ({ ...prev, [ctrl.key]: e.target.value }))}
+              >
+                {(ctrl.options ?? []).map((opt) => (
+                  <option key={opt} value={opt}>{opt}</option>
+                ))}
+              </select>
+            )}
             {ctrl.control_type === "toggle" && (
               <input
                 type="checkbox"
@@ -169,7 +190,7 @@ function InteractiveLensBlock({ block }: { block: UiBlock }) {
           </label>
         ))}
       </div>
-      <div className="ag-kpi-grid">
+      <div className="ag-kpi-grid" aria-live="polite">
         {computed.map((item) => (
           <div key={item.label} className="ag-kpi-tile">
             <span>{item.label}</span>
@@ -180,6 +201,42 @@ function InteractiveLensBlock({ block }: { block: UiBlock }) {
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+function VegaChartBlock({ title, data }: { title: string; data: Record<string, unknown> }) {
+  const rawSeries = Array.isArray(data.values)
+    ? (data.values as { label?: unknown; value?: unknown }[])
+    : Array.isArray((data.spec as { data?: { values?: unknown[] } } | undefined)?.data?.values)
+      ? ((data.spec as { data: { values: { label?: unknown; value?: unknown }[] } }).data.values)
+      : [];
+  const bars = rawSeries
+    .map((d, i) => ({
+      label: String(d.label ?? Object.values(d)[0] ?? `Item ${i + 1}`),
+      value: Number(d.value ?? Object.values(d).find((v) => typeof v === "number") ?? 0),
+    }))
+    .filter((b) => Number.isFinite(b.value));
+  const maxVal = Math.max(...bars.map((b) => Math.abs(b.value)), 1);
+
+  return (
+    <div className="ag-ui-block">
+      <div className="ag-ui-head"><h4>{title}</h4></div>
+      {bars.length > 0 ? (
+        <div className="ag-chart-bars" role="list" aria-label={title}>
+          {bars.map((b) => (
+            <div key={b.label} className="ag-chart-row" role="listitem">
+              <span>{b.label}</span>
+              <div className="ag-chart-track">
+                <div className="ag-chart-fill" style={{ width: `${Math.min(100, (Math.abs(b.value) / maxVal) * 100)}%` }} />
+              </div>
+              <strong className="ag-num">{b.value.toLocaleString("en-US")}</strong>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <pre className="ag-diagram-pre">{JSON.stringify(data.spec ?? data, null, 2)}</pre>
+      )}
     </div>
   );
 }
@@ -215,12 +272,21 @@ export function UiBlockRenderer({
           {block.kind === "data_table" && (
             <DataTableBlock title={block.title} rows={(block.data.rows as Row[]) ?? []} />
           )}
-          {block.kind === "interactive_lens" && <InteractiveLensBlock block={block} />}
+          {block.kind === "vega_chart" && <VegaChartBlock title={block.title} data={block.data} />}
+          {block.kind === "mermaid_diagram" && (
+            <div className="ag-ui-block">
+              <div className="ag-ui-head"><h4>{block.title}</h4></div>
+              <pre className="ag-diagram-pre" aria-label={block.title}>
+                {String(block.data.mermaid ?? block.data.source ?? "")}
+              </pre>
+            </div>
+          )}
+          {block.kind === "interactive_lens" && <InteractiveLensBlock key={block.block_id} block={block} />}
           {block.kind === "entity_card" && (
             <div className="ag-ui-block ag-entity-card">
               <div className="ag-ui-head">
                 <h4>{block.title}</h4>
-                {typeof block.data.href === "string" && (
+                {isSafeHref(block.data.href) && (
                   <a className="ag-action-link" href={block.data.href}>Open in {String(block.data.workspace ?? "ARP")}</a>
                 )}
               </div>
