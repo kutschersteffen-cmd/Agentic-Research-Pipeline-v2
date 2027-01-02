@@ -12658,7 +12658,7 @@ export interface paths {
         put?: never;
         /**
          * Preview Kinetic Action
-         * @description Compute a structured before/after diff, cost estimate, and `preview_hash` for 2-click inspection.
+         * @description Compute a structured before/after diff, cost estimate, and state-bound `preview_hash` for 2-click inspection.
          */
         post: operations["preview_kinetic_action_api_semantic_actions_preview_post"];
         delete?: never;
@@ -12747,26 +12747,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/semantic/discover": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Discover Semantic Capabilities
-         * @description Progressive capability discovery across core reads, Wave-1 workspaces, Kinetic Actions, and worker jobs.
-         */
-        post: operations["discover_semantic_capabilities_api_semantic_discover_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/semantic/jobs/catalog": {
         parameters: {
             query?: never;
@@ -12776,7 +12756,7 @@ export interface paths {
         };
         /**
          * List Semantic Jobs
-         * @description List all registered background worker job kinds with domain and 2-click inspection policy.
+         * @description List all registered background worker job kinds with domain, risk tier, and enqueue allowlist policy.
          */
         get: operations["list_semantic_jobs_api_semantic_jobs_catalog_get"];
         put?: never;
@@ -12902,6 +12882,26 @@ export interface paths {
          * @description Compact entity, edge and trust-tier schema, optionally for one entity kind.
          */
         post: operations["describe_ontology"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/semantic/query/discover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Discover Semantic Capabilities
+         * @description Progressive capability discovery across core reads, Wave-1 workspaces, and Kinetic Actions (viewer+).
+         */
+        post: operations["discover_capabilities"];
         delete?: never;
         options?: never;
         head?: never;
@@ -13257,7 +13257,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/semantic/workspace-read": {
+    "/api/semantic/query/workspace-read": {
         parameters: {
             query?: never;
             header?: never;
@@ -13268,9 +13268,9 @@ export interface paths {
         put?: never;
         /**
          * Read Wave1 Workspace
-         * @description Read Wave-1 domain workspaces (`theme_lab`, `argus`, `rfp`, `reports`).
+         * @description Read real Wave-1 domain workspaces (`theme_lab`, `argus`, `rfp`, `reports`) (viewer+).
          */
-        post: operations["read_wave1_workspace_api_semantic_workspace_read_post"];
+        post: operations["query_workspace"];
         delete?: never;
         options?: never;
         head?: never;
@@ -43001,6 +43001,103 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** ActionDiffItem */
+        ActionDiffItem: {
+            /** After */
+            after: string;
+            /** Before */
+            before?: string | null;
+            /** Label */
+            label: string;
+        };
+        /** ActionExecuteRequest */
+        ActionExecuteRequest: {
+            /** Action Id */
+            action_id: string;
+            /**
+             * Four Eyes
+             * @default false
+             */
+            four_eyes: boolean;
+            /** Idempotency Key */
+            idempotency_key?: string | null;
+            /** Payload */
+            payload?: {
+                [key: string]: unknown;
+            };
+            /** Preview Hash */
+            preview_hash?: string | null;
+            /** Rationale */
+            rationale?: string | null;
+        };
+        /** ActionPreview */
+        ActionPreview: {
+            /** Action Id */
+            action_id: string;
+            /**
+             * Approval Policy
+             * @enum {string}
+             */
+            approval_policy: "one_click" | "two_click_inspect" | "four_eyes_opt_in";
+            /** Changes */
+            changes?: components["schemas"]["ActionDiffItem"][];
+            /** Domain */
+            domain: string;
+            /**
+             * Estimated Cost Usd
+             * @default 0
+             */
+            estimated_cost_usd: number;
+            /** Preview Hash */
+            preview_hash: string;
+            /**
+             * Risk Tier
+             * @enum {string}
+             */
+            risk_tier: "low" | "medium" | "high";
+            /** Summary */
+            summary: string;
+            /** Title */
+            title: string;
+            /** Warnings */
+            warnings?: string[];
+        };
+        /** ActionPreviewRequest */
+        ActionPreviewRequest: {
+            /** Action Id */
+            action_id: string;
+            /** Payload */
+            payload?: {
+                [key: string]: unknown;
+            };
+        };
+        /** ActionSpecSummary */
+        ActionSpecSummary: {
+            /** Action Id */
+            action_id: string;
+            /**
+             * Approval Policy
+             * @enum {string}
+             */
+            approval_policy: "one_click" | "two_click_inspect" | "four_eyes_opt_in";
+            /** Description */
+            description: string;
+            /** Domain */
+            domain: string;
+            /** Input Schema */
+            input_schema?: {
+                [key: string]: unknown;
+            };
+            /** Required Role */
+            required_role: string;
+            /**
+             * Risk Tier
+             * @enum {string}
+             */
+            risk_tier: "low" | "medium" | "high";
+            /** Title */
+            title: string;
+        };
         /** ActionDecisionRequest */
         ActionDecisionRequest: {
             /** Note */
@@ -45759,6 +45856,67 @@ export interface components {
             title: string;
             /** Why */
             why: string;
+        };
+        /** DiscoverRequest */
+        DiscoverRequest: {
+            /** Domain */
+            domain?: string | null;
+            /**
+             * Limit
+             * @default 15
+             */
+            limit: number;
+            /**
+             * Query
+             * @default
+             */
+            query: string;
+        };
+        /** JobManifest */
+        JobManifest: {
+            /** Description */
+            description: string;
+            /** Domain */
+            domain: string;
+            /** Enqueue Allowed */
+            enqueue_allowed: boolean;
+            /** Kind */
+            kind: string;
+            /**
+             * Risk Tier
+             * @enum {string}
+             */
+            risk_tier: "low" | "medium" | "high";
+        };
+        /** WorkspaceReadRequest */
+        WorkspaceReadRequest: {
+            /**
+             * Limit
+             * @default 25
+             */
+            limit: number;
+            /** Query */
+            query?: string | null;
+            /**
+             * Workspace
+             * @enum {string}
+             */
+            workspace: "theme_lab" | "argus" | "rfp" | "reports";
+        };
+        /** WorkspaceReadResult */
+        WorkspaceReadResult: {
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Items */
+            items: {
+                [key: string]: {
+                    [key: string]: unknown;
+                }[];
+            };
+            /** Workspace */
+            workspace: string;
         };
         /**
          * ArbitrationContribution
@@ -75437,7 +75595,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["ActionSpecSummary"][];
                 };
             };
             /** @description Validation Error */
@@ -75460,9 +75618,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    [key: string]: unknown;
-                };
+                "application/json": components["schemas"]["ActionExecuteRequest"];
             };
         };
         responses: {
@@ -75495,9 +75651,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    [key: string]: unknown;
-                };
+                "application/json": components["schemas"]["ActionPreviewRequest"];
             };
         };
         responses: {
@@ -75507,7 +75661,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["ActionPreview"];
                 };
             };
             /** @description Validation Error */
@@ -75655,43 +75809,6 @@ export interface operations {
             };
         };
     };
-    discover_semantic_capabilities_api_semantic_discover_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    [key: string]: unknown;
-                };
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     list_semantic_jobs_api_semantic_jobs_catalog_get: {
         parameters: {
             query?: {
@@ -75709,9 +75826,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["JobManifest"][];
                 };
             };
             /** @description Validation Error */
@@ -75897,6 +76012,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DescribeOntologyResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    discover_capabilities: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiscoverRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */
@@ -76471,7 +76621,7 @@ export interface operations {
             };
         };
     };
-    read_wave1_workspace_api_semantic_workspace_read_post: {
+    query_workspace: {
         parameters: {
             query?: never;
             header?: never;
@@ -76480,9 +76630,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    [key: string]: unknown;
-                };
+                "application/json": components["schemas"]["WorkspaceReadRequest"];
             };
         };
         responses: {
@@ -76492,9 +76640,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["WorkspaceReadResult"];
                 };
             };
             /** @description Validation Error */

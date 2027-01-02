@@ -881,6 +881,92 @@
      }
     }
    }
+  },
+  "/api/semantic/query/discover": {
+   "post": {
+    "tags": [
+     "agent-semantic"
+    ],
+    "summary": "Discover Semantic Capabilities",
+    "description": "Progressive capability discovery across core reads, Wave-1 workspaces, and Kinetic Actions (viewer+).",
+    "operationId": "discover_capabilities",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DiscoverRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Discover Capabilities"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/semantic/query/workspace-read": {
+   "post": {
+    "tags": [
+     "agent-semantic"
+    ],
+    "summary": "Read Wave1 Workspace",
+    "description": "Read real Wave-1 domain workspaces (`theme_lab`, `argus`, `rfp`, `reports`) (viewer+).",
+    "operationId": "query_workspace",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/WorkspaceReadRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/WorkspaceReadResult"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {
@@ -2085,6 +2171,38 @@
      "skeleton"
     ],
     "title": "DescribeOntologyResponse"
+   },
+   "DiscoverRequest": {
+    "properties": {
+     "query": {
+      "type": "string",
+      "maxLength": 200,
+      "title": "Query",
+      "default": ""
+     },
+     "domain": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 60
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Domain"
+     },
+     "limit": {
+      "type": "integer",
+      "maximum": 50.0,
+      "minimum": 1.0,
+      "title": "Limit",
+      "default": 15
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "title": "DiscoverRequest"
    },
    "DocType": {
     "type": "string",
@@ -8317,6 +8435,78 @@
     },
     "type": "object",
     "title": "VoteSummary"
+   },
+   "WorkspaceReadRequest": {
+    "properties": {
+     "workspace": {
+      "type": "string",
+      "enum": [
+       "theme_lab",
+       "argus",
+       "rfp",
+       "reports"
+      ],
+      "title": "Workspace"
+     },
+     "query": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Query"
+     },
+     "limit": {
+      "type": "integer",
+      "maximum": 200.0,
+      "minimum": 1.0,
+      "title": "Limit",
+      "default": 25
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "workspace"
+    ],
+    "title": "WorkspaceReadRequest"
+   },
+   "WorkspaceReadResult": {
+    "properties": {
+     "workspace": {
+      "type": "string",
+      "title": "Workspace"
+     },
+     "counts": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Counts"
+     },
+     "items": {
+      "additionalProperties": {
+       "items": {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       "type": "array"
+      },
+      "type": "object",
+      "title": "Items"
+     }
+    },
+    "type": "object",
+    "required": [
+     "workspace",
+     "counts",
+     "items"
+    ],
+    "title": "WorkspaceReadResult"
    },
    "YearCashFlow": {
     "properties": {

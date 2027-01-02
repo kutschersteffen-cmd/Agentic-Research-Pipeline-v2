@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from arp.platform.agent.catalog import catalog
+from arp.platform.semantic.trust import _FLOOR_DEPTH
 
 SKILLS_DIR = Path(__file__).parent
 ROUTE_ORDER = ("read", "code", "documents", "plan")  # the routes a skill may list, in the order the prompt shows them
@@ -18,9 +19,6 @@ ID = re.compile(r"^[a-z][a-z0-9-]{1,39}$")
 MAX_DESCRIPTION, MAX_BODY = 200, 4000
 MAX_TRIGGERS, MAX_TRIGGER_CHARS = 10, 80
 FIELDS = ("name", "description", "routes", "capabilities")
-
-
-_TRUST_RANK = {"exploratory": 0, "derived": 1, "accepted": 2, "published": 3}
 
 
 @dataclass(frozen=True)
@@ -41,10 +39,12 @@ class Skill:
         return f"\n\nSkill {self.id}:\n{self.instructions}"
 
     def effective_trust_floor(self, caller_floor: str) -> str:
-        """A skill may raise the epistemic trust floor (e.g. to `published`), never lower it below the caller's."""
-        if not self.min_trust_floor:
+        """A skill may tighten the epistemic trust floor (lower depth = stricter, e.g. `published`), never loosen it."""
+        if not self.min_trust_floor or self.min_trust_floor not in _FLOOR_DEPTH:
             return caller_floor
-        if _TRUST_RANK.get(self.min_trust_floor, -1) > _TRUST_RANK.get(caller_floor, -1):
+        if caller_floor not in _FLOOR_DEPTH:
+            return self.min_trust_floor
+        if _FLOOR_DEPTH[self.min_trust_floor] < _FLOOR_DEPTH[caller_floor]:
             return self.min_trust_floor
         return caller_floor
 
@@ -126,11 +126,23 @@ def _load(path: Path) -> Skill:
             raise ValueError(f"unknown route {route}")
     _check_capabilities(capabilities)
     triggers = _parse_triggers(fields.get("triggers"))
+    min_floor = fields.get("min_trust_floor") or None
+    if min_floor is not None and min_floor not in _FLOOR_DEPTH:
+        raise ValueError(f"unknown min_trust_floor {min_floor}")
+    required_metrics = tuple(_csv(fields["required_metrics"])) if fields.get("required_metrics") else ()
+    target_agents = tuple(_csv(fields["target_agents"])) if fields.get("target_agents") else ()
+    output_contract = fields.get("output_contract") or None
     if not body:
         raise ValueError("body is empty")
     if len(body) > MAX_BODY:
         raise ValueError(f"body is {len(body)} chars, max {MAX_BODY}")
-    return Skill(folder, fields["description"], routes, capabilities, body, triggers)
+    return Skill(
+        folder, fields["description"], routes, capabilities, body, triggers,
+        min_trust_floor=min_floor,
+        required_metrics=required_metrics,
+        target_agents=target_agents,
+        output_contract=output_contract,
+    )
 
 
 def load_skills(folder: Path = SKILLS_DIR) -> list[Skill]:

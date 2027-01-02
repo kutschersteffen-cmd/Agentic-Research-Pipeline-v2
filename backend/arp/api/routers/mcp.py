@@ -78,19 +78,21 @@ def _resources() -> list[dict[str, Any]]:
     ]
 
 
-def _read_resource(uri: str) -> dict[str, Any]:
+def _read_resource(uri: str, settings: Settings) -> dict[str, Any]:
     from arp.platform.semantic import action_registry
     from arp.platform.semantic import query_engine as qe
-    from arp.runtime.wave1_capabilities import DiscoverCapabilitiesRequest, discover_capabilities
+    from arp.runtime.wave1_capabilities import DiscoverRequest, discover_capabilities
 
     if uri == "arp://ontology":
-        body = qe.describe_ontology(qe.DescribeOntologyRequest(), value_chain_built=False).model_dump(mode="json")
+        vc = settings.value_chain_dir
+        vc_built = vc is not None and (vc / "manifest.json").is_file()
+        body = qe.describe_ontology(qe.DescribeOntologyRequest(), value_chain_built=vc_built).model_dump(mode="json")
     elif uri == "arp://metrics":
         body = qe.search_metrics(qe.SearchMetricsRequest(limit=200)).model_dump(mode="json")
     elif uri == "arp://capabilities":
-        body = discover_capabilities(DiscoverCapabilitiesRequest(limit=100))
+        body = discover_capabilities(DiscoverRequest(limit=50))
     elif uri == "arp://actions":
-        body = [a.model_dump(mode="json") for a in action_registry.list_action_definitions()]
+        body = [a.model_dump(mode="json") for a in action_registry.list_actions()]
     else:
         raise RpcError(INVALID_PARAMS, f"Unknown resource URI: {uri}")
     return {"contents": [{"uri": uri, "mimeType": "application/json", "text": json.dumps(body, default=str, ensure_ascii=False)}]}
@@ -112,7 +114,10 @@ def _get_prompt(params: dict[str, Any]) -> dict[str, Any]:
     skill = next((s for s in skills() if s.id == name), None)
     if skill is None:
         raise RpcError(INVALID_PARAMS, f"Unknown prompt/skill: {name}")
-    question = (params.get("arguments") or {}).get("question")
+    raw_args = params.get("arguments")
+    if raw_args is not None and not isinstance(raw_args, dict):
+        raise RpcError(INVALID_PARAMS, "arguments must be an object")
+    question = (raw_args or {}).get("question")
     text_body = skill.instructions + (f"\n\nQuestion: {question}" if question else "")
     return {"description": skill.description, "messages": [{"role": "user", "content": {"type": "text", "text": text_body}}]}
 
@@ -124,7 +129,7 @@ def _initialize(params: dict[str, Any], *, v2: bool = False) -> dict[str, Any]:
             "serverInfo": SERVER, "instructions": INSTRUCTIONS}
 
 
-def _result(method: str, params: dict[str, Any], who: Principal, *, current: bool, v2: bool = False) -> dict[str, Any]:
+def _result(method: str, params: dict[str, Any], who: Principal, settings: Settings, *, current: bool, v2: bool = False) -> dict[str, Any]:
     fresh = {"ttlMs": TOOLS_FRESH_MS, "cacheScope": "private"} if current else {}
     caps = _MCP_CAPABILITIES if v2 else {"tools": {}}
     if method == "tools/list":
@@ -134,7 +139,7 @@ def _result(method: str, params: dict[str, Any], who: Principal, *, current: boo
     if v2 and method == "resources/list":
         return {"resources": _resources(), **fresh}
     if v2 and method == "resources/read":
-        return _read_resource(str(params.get("uri") or ""))
+        return _read_resource(str(params.get("uri") or ""), settings)
     if v2 and method == "prompts/list":
         return {"prompts": _prompts(), **fresh}
     if v2 and method == "prompts/get":
@@ -196,7 +201,7 @@ async def _handle_mcp(request: Request, who: Principal, settings: Settings, *, v
         if "id" not in body:  # a notification: nothing here waits for one
             return Response(status_code=202)
         current = _speaks_current(request, method, params)
-        result = await run_in_threadpool(_result, method, params, who, current=current, v2=v2)
+        result = await run_in_threadpool(_result, method, params, who, settings, current=current, v2=v2)
     except RpcError as exc:
         return _refused(exc, request_id)
     if current:
