@@ -73,8 +73,7 @@ button.ag-cite:hover:not(:disabled) { background: var(--arp-sel); }
 .ag-bars span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ag-bars i { display: block; min-width: 2px; height: 16px; background: var(--ag-bar); }
 .ag-num { text-align: right; font-variant-numeric: tabular-nums; }
-.ag-page { --ag-bar: #56AEB1; }
-:root[data-theme="light"] .ag-page { --ag-bar: #178B8C; }
+.ag-page { --ag-bar: var(--cat-1); }
 /* ---- The audit trail of an answer */
 .ag-audit-open { margin: 8px 0 0; }
 @media (max-width: 759px) { .ag-audit-open .link-button { min-height: 44px; } }
@@ -234,7 +233,7 @@ button.ag-cite:hover:not(:disabled) { background: var(--arp-sel); }
 .ag-box-error { max-height: 20dvh; margin: 0; padding: 12px var(--pad-x) 0; overflow-y: auto; overflow-wrap: anywhere; white-space: pre-line; }
 .ag-box { padding: 12px var(--pad-x); }
 .ag-box form { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) 36px; gap: 4px; box-sizing: border-box; max-width: 860px; height: 128px; padding: 8px 10px; border: 1px solid var(--arp-segLine); border-radius: var(--r-lg); background: var(--arp-card); }
-.ag-box form:focus-within { border-color: var(--arp-navy); }
+.ag-box form:focus-within { border-color: var(--arp-btn); }
 .ag-box textarea, .ag-box textarea:focus { box-sizing: border-box; width: 100%; height: 100%; min-height: 0; max-height: none; margin: 0; padding: 2px 4px; border: 0; outline: 0; background: none; box-shadow: none; color: var(--arp-ink); font-size: var(--text-control); field-sizing: fixed; resize: none; overflow-y: auto; }
 .ag-box textarea::placeholder { color: var(--arp-ink3); opacity: 1; }
 .ag-box-foot { display: flex; align-items: center; gap: 10px; }

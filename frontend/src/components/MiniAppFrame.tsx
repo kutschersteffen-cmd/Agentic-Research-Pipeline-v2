@@ -1,19 +1,36 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { saveBlob } from "../api/client";
 import { MINIAPP_SANDBOX, miniappDocument } from "../lib/miniapp";
 
-/** A mini-app on the stage (spec agent-panel-code-mode, Phase 5, D14): its script-free HTML in a frame where nothing
- * runs, and below it, outside the frame, one `Ask` chip per follow-up question. A chip puts its question in the
- * composer in `Ask` mode, unsent.
- *
- * With nothing focusable inside, Chromium leaves the frame out of the tab order, so a page taller than the frame could
- * not be scrolled from the keyboard. The button before it (shown when focused) moves focus into the frame, where the
- * arrow and Page keys scroll it and Tab leaves it. */
+function currentTheme(): "dark" | "light" {
+  return document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+}
+
+/** A Tier-3 sandboxed mini-app (script-free HTML/SVG): follows Marine Dark / Schneeweiß Light theme and
+ * supports 1-click standalone HTML download plus follow-up Ask chips outside the frame. */
 export function MiniAppFrame({ title, html, asks, onAsk }: { title: string; html: string; asks: string[]; onAsk: (text: string) => void }) {
   const frame = useRef<HTMLIFrameElement>(null);
+  const [theme, setTheme] = useState<"dark" | "light">(currentTheme);
+
+  useEffect(() => {
+    const obs = new MutationObserver(() => setTheme(currentTheme()));
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => obs.disconnect();
+  }, []);
+
+  const srcDoc = miniappDocument(html, theme);
+  const download = () => {
+    const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "miniapp";
+    saveBlob(new Blob([srcDoc], { type: "text/html;charset=utf-8" }), `arp-${slug}.html`);
+  };
+
   return (
     <>
-      <button type="button" className="secondary agent-miniapp-enter" onClick={() => frame.current?.focus()}>Scroll the mini-app</button>
-      <iframe ref={frame} className="agent-miniapp" title={title} sandbox={MINIAPP_SANDBOX} srcDoc={miniappDocument(html)} />
+      <div className="ag-miniapp-bar">
+        <button type="button" className="secondary agent-miniapp-enter" onClick={() => frame.current?.focus()}>Scroll the mini-app</button>
+        <button type="button" className="secondary ag-btn" onClick={download}>Download HTML</button>
+      </div>
+      <iframe ref={frame} className="agent-miniapp" title={title} sandbox={MINIAPP_SANDBOX} srcDoc={srcDoc} />
       {asks.length > 0 && (
         <div className="agent-miniapp-asks" role="group" aria-label="Ask a follow-up">
           {asks.map((q, i) => <button key={i} type="button" className="secondary" onClick={() => onAsk(q)}>{q}</button>)}

@@ -22,7 +22,7 @@ from arp.platform.llm.base import LLMClient
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/agent/boards", tags=["agent-board"])
-THREAD_KINDS = ("plan", "exploration")
+THREAD_KINDS = ("plan", "exploration", "chat")
 
 
 def board_store() -> BoardStore:
@@ -232,3 +232,38 @@ async def draw_block(thread_kind: str, thread_id: str, request: Request, store: 
     except BlockNotFound:
         raise HTTPException(404, "block not found") from None
     return _out(row, shown)
+
+
+@router.post("/{thread_kind}/{thread_id}/export/{fmt}")
+def export_board(
+    thread_kind: str,
+    thread_id: str,
+    fmt: str,
+    store: BoardStore = Depends(board_store),
+) -> Response:
+    """Export all blocks of an Agent Board (`plan`, `exploration`, or `chat`) as MD, HTML, JSON, DOCX, XLSX, PPTX, or PDF."""
+    from arp.agent import answer_files, deliverables
+
+    if fmt not in ("md", "html", "json", "docx", "xlsx", "pptx", "pdf"):
+        raise HTTPException(422, f"unsupported board export format: {fmt}")
+    _thread(thread_kind, thread_id, store)
+    rows = store.blocks(thread_kind, thread_id)
+    data = _data_for(store, thread_kind, thread_id, rows)
+    blocks = [_out(r, data=data) for r in rows]
+    if fmt == "md":
+        body = deliverables.render_board_md(thread_kind, thread_id, blocks)
+    elif fmt == "html":
+        body = deliverables.render_board_html(thread_kind, thread_id, blocks)
+    elif fmt == "json":
+        body = deliverables.render_board_json(thread_kind, thread_id, blocks)
+    else:
+        md_text = deliverables.render_board_md(thread_kind, thread_id, blocks).decode("utf-8")
+        body = answer_files.render_answer(
+            fmt,  # type: ignore[arg-type]
+            {"question": f"ARP Canvas Board ({thread_kind}: {thread_id})", "narrative": md_text, "result": {}},
+        )
+    return Response(
+        body,
+        media_type=answer_files.MEDIA[fmt],
+        headers={"Content-Disposition": f'attachment; filename="arp-board-{thread_id}.{fmt}"'},
+    )

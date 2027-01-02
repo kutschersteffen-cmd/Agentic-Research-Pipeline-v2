@@ -134,6 +134,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/agent/boards/{thread_kind}/{thread_id}/export/{fmt}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Export Board
+         * @description Export all blocks of an Agent Board (`plan`, `exploration`, or `chat`) as MD, HTML, JSON, DOCX, XLSX, PPTX, or PDF.
+         */
+        post: operations["export_board_api_agent_boards__thread_kind___thread_id__export__fmt__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/agent/explorations": {
         parameters: {
             query?: never;
@@ -18346,7 +18366,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "ask" | "exploration" | "plan";
+            kind: "ask" | "exploration" | "plan" | "turn" | "thread" | "board";
         };
         /**
          * ChangeProposal
@@ -22147,7 +22167,7 @@ export interface components {
              * Source Kind
              * @enum {string}
              */
-            source_kind: "brief" | "ask" | "exploration" | "plan";
+            source_kind: "brief" | "ask" | "exploration" | "plan" | "turn" | "thread" | "board";
             /** Status */
             status: string;
             /** Title */
@@ -52015,6 +52035,39 @@ export interface operations {
             };
         };
     };
+    export_board_api_agent_boards__thread_kind___thread_id__export__fmt__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_kind: string;
+                thread_id: string;
+                fmt: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_explorations_api_agent_explorations_get: {
         parameters: {
             query?: never;
@@ -52442,7 +52495,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                fmt: "docx" | "xlsx" | "pptx" | "pdf";
+                fmt: "docx" | "xlsx" | "pptx" | "pdf" | "md" | "html" | "csv" | "json";
             };
             cookie?: never;
         };
