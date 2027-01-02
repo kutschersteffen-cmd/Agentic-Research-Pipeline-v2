@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import ValidationError
 
 from arp.api.auth import current_user
 from arp.api.deps import settings_dep
@@ -12,10 +13,10 @@ from arp.core.valuation.company_value import ValueCompanyResponse, value_company
 from arp.core.valuation.request import ValueCompanyRequest
 from arp.domains.data_hub.public import CompanyGraphRequest, CompanyGraphResponse
 from arp.domains.rd_lab.public import QueryThemeGraphResponse
+from arp.platform.semantic import action_registry, registry
 from arp.platform.semantic import actions as act
 from arp.platform.semantic import company_query as cq
 from arp.platform.semantic import query_engine as qe
-from arp.platform.semantic import registry
 from arp.platform.semantic.metrics import InvalidAggregationError, MetricDef, merge_catalog, search_catalog
 from arp.platform.semantic.ontology import OntologySpec, build_ontology
 from arp.platform.semantic.query_engine import (
@@ -27,6 +28,7 @@ from arp.platform.semantic.query_engine import (
 )
 from arp.platform.semantic.valuation_figures import ValuationFiguresRequest, ValuationFiguresResponse, valuation_figures
 from arp.retrieval import section_search
+from arp.runtime import wave1_capabilities as w1
 
 router = APIRouter(prefix="/api/semantic", tags=["semantic"])
 
@@ -55,12 +57,44 @@ def _run_action(fn, *args, **kwargs):
         raise HTTPException(404, str(exc)) from None
     except act.ActionConflictError as exc:
         raise HTTPException(409, str(exc)) from None
+    except ValidationError as exc:
+        raise HTTPException(422, str(exc)) from None
 
 
 @router.post("/actions/propose", response_model=act.ActionReceipt)
 def propose_ontology_action(req: act.ActionProposal, user: Principal = Depends(current_user)) -> act.ActionReceipt:
     """Propose a governed write-back action (`PENDING_APPROVAL`); refuses viewers and restricted (MNPI) issuers."""
     return _run_action(act.propose_action, registry.get("ActionStore"), req, user)
+
+
+@router.get("/actions/catalog", response_model=list[action_registry.ActionSpecSummary])
+def list_kinetic_action_catalog(domain: str | None = None) -> list[action_registry.ActionSpecSummary]:
+    """List declarative kinetic actions with their risk tier (`low`=1-click, `medium`/`high`=2-click inspect) and schemas."""
+    return action_registry.list_actions(domain=domain)
+
+
+@router.post("/actions/preview", response_model=action_registry.ActionPreview)
+def preview_kinetic_action(
+    req: action_registry.ActionPreviewRequest,
+    user: Principal = Depends(current_user),
+) -> action_registry.ActionPreview:
+    """Compute a structured before/after diff, cost estimate, and state-bound `preview_hash` for 2-click inspection."""
+    return _run_action(action_registry.preview_action, registry.get("ActionStore"), req, user)
+
+
+@router.post("/actions/execute", response_model=act.ActionReceipt)
+def execute_kinetic_action(
+    req: action_registry.ActionExecuteRequest,
+    user: Principal = Depends(current_user),
+) -> act.ActionReceipt:
+    """Execute a registered kinetic action (`1-click` for low risk, `2-click` verified by `preview_hash` for medium/high)."""
+    return _run_action(action_registry.execute_action, registry.get("ActionStore"), req, user)
+
+
+@router.get("/jobs/catalog", response_model=list[w1.JobManifest])
+def list_semantic_jobs(domain: str | None = None) -> list[w1.JobManifest]:
+    """List all registered background worker job kinds with domain, risk tier, and enqueue allowlist policy."""
+    return w1.list_job_manifests(domain=domain)
 
 
 @router.get("/actions", response_model=list[act.ActionReceipt])
@@ -269,3 +303,18 @@ def query_company_graph(req: CompanyGraphRequest) -> CompanyGraphResponse:
     """Parents, subsidiaries, directors and officers of up to 10 companies, and the other companies in ARP these people serve.
     `elsewhere` holds the shared directorships; `caveats` say what the sources leave out."""
     return _run(registry.get("CompanyGraphSource").query_company_graph, req)
+
+
+viewer_router = APIRouter(prefix="/api/semantic/query", tags=["semantic"])
+
+
+@viewer_router.post("/discover", operation_id="discover_capabilities")
+def discover_semantic_capabilities(req: w1.DiscoverRequest) -> dict:
+    """Progressive capability discovery across core reads, Wave-1 workspaces, and Kinetic Actions (viewer+)."""
+    return w1.discover_capabilities(req)
+
+
+@viewer_router.post("/workspace-read", operation_id="query_workspace", response_model=w1.WorkspaceReadResult)
+def read_wave1_workspace(req: w1.WorkspaceReadRequest, user: Principal = Depends(current_user)) -> w1.WorkspaceReadResult:
+    """Read real Wave-1 domain workspaces (`theme_lab`, `argus`, `rfp`, `reports`) (viewer+)."""
+    return w1.query_workspace(req, user)
