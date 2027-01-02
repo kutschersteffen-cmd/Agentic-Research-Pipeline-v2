@@ -95,6 +95,7 @@ class StoredFact:
     citations: tuple[dict, ...] = ()
     fx_rate: float | None = None     # what the canonical value was converted at, when the company reports in another currency
     reported_currency: str | None = None
+    wall_id: str | None = None       # optional information-barrier wall tag checked against Principal.wall_id
 
 
 @runtime_checkable

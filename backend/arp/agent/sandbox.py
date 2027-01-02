@@ -85,10 +85,22 @@ def mint_token(capabilities: list[str], principal: Principal, settings: Settings
     count spans its turns."""
     settings = settings or get_settings()
     token = secrets.token_urlsafe(32)
-    with _engine(settings).begin() as conn:
-        conn.execute(text(
-            f"DELETE FROM sandbox_executions WHERE (exploration_id IS NULL AND (released_at IS NOT NULL "
-            f"OR expires_at < now() - interval '{PRUNE_GRACE}')) OR created_at < now() - interval '{EXPLORATION_KEEP}'"))
+    dsn = require_dsn(settings)
+    prune_where = (
+        f"(exploration_id IS NULL AND (released_at IS NOT NULL "
+        f"OR expires_at < now() - interval '{PRUNE_GRACE}')) OR created_at < now() - interval '{EXPLORATION_KEEP}'"
+    )
+    with get_engine(dsn).begin() as conn:
+        to_prune = conn.execute(text(
+            f"SELECT token_sha256, capabilities, principal_json, breach FROM sandbox_executions WHERE {prune_where}"
+        )).all()
+        for row in to_prune:
+            calls = conn.execute(text(
+                "SELECT id, capability_id, args, result_bytes FROM sandbox_execution_calls "
+                "WHERE token_sha256 = :k ORDER BY id"
+            ), {"k": row.token_sha256}).all()
+            _archive_execution(dsn, row.token_sha256, row, list(calls))
+        conn.execute(text(f"DELETE FROM sandbox_executions WHERE {prune_where}"))
         conn.execute(text(
             "INSERT INTO sandbox_executions (token_sha256, principal_json, capabilities, expires_at, exploration_id, "
             "call_limit) VALUES (:k, CAST(:p AS jsonb), :caps, now() + make_interval(secs => :secs), :eid, :lim)"
@@ -117,10 +129,31 @@ def execution_for(token: str) -> Execution | None:
     return Execution(key, frozenset(row.capabilities), Principal.model_validate(row.principal_json), breach=row.breach)
 
 
+def _archive_execution(dsn: str, key: str, row: Any, calls: list[Any]) -> None:
+    """Persist an immutable compliance copy of the completed sandbox execution in `sandbox_audit_ledger`."""
+    from datetime import UTC, datetime
+
+    from arp.db.json_document_repo import JsonDocumentRepo
+
+    JsonDocumentRepo(dsn, "sandbox_audit_ledger").update(
+        key,
+        lambda existing: existing or {
+            "token_sha256": key,
+            "principal": row.principal_json,
+            "capabilities": list(row.capabilities),
+            "call_count": len(calls),
+            "calls": [{"id": c.id, "capability_id": c.capability_id, "args": c.args, "result_bytes": c.result_bytes} for c in calls],
+            "breach": row.breach,
+            "archived_at": datetime.now(UTC).isoformat(),
+        },
+    )
+
+
 def release(token: str) -> Execution | None:
-    """Marks the execution released and returns it with its calls in order; None when unknown or already released."""
+    """Marks the execution released, archives an immutable ledger copy, and returns it with its calls in order."""
     key = _key(token)
-    with _engine().begin() as conn:
+    dsn = require_dsn(get_settings())
+    with get_engine(dsn).begin() as conn:
         row = conn.execute(text(
             "UPDATE sandbox_executions SET released_at = now() WHERE token_sha256 = :k AND released_at IS NULL "
             "RETURNING capabilities, principal_json, breach"), {"k": key}).first()
@@ -129,6 +162,7 @@ def release(token: str) -> Execution | None:
         calls = conn.execute(text(
             "SELECT id, capability_id, args, result_bytes FROM sandbox_execution_calls WHERE token_sha256 = :k "
             "ORDER BY id"), {"k": key}).all()
+    _archive_execution(dsn, key, row, list(calls))
     return Execution(key, frozenset(row.capabilities), Principal.model_validate(row.principal_json),
                      [{"capability_id": c.capability_id, "args": c.args, "result_bytes": c.result_bytes} for c in calls],
                      row.breach, [str(c.id) for c in calls])

@@ -230,6 +230,30 @@ class PostgresStewardshipSource:
         unmapped = sorted({r["stw_company_id"] for r in rows if r["company_id"] is None})
         return rows, unmapped
 
+    @staticmethod
+    def _meetings_query(dt_from, dt_to, wanted_uuids: set[str] | None, wanted_keys: set[str], name_scopes):
+        import contextlib
+        import uuid as _uuid
+
+        from sqlalchemy import or_
+
+        mq = select(VoteMeetingModel.__table__)
+        if dt_from is not None:
+            mq = mq.where(VoteMeetingModel.meeting_date >= dt_from)
+        if dt_to is not None:
+            mq = mq.where(VoteMeetingModel.meeting_date <= dt_to)
+        if wanted_uuids is None or name_scopes:
+            return mq
+        uuid_vals: list[_uuid.UUID] = []
+        for c in wanted_uuids:
+            with contextlib.suppress(ValueError):
+                uuid_vals.append(_uuid.UUID(c))
+        preds = [p for p in (
+            VoteMeetingModel.company_uuid.in_(uuid_vals) if uuid_vals else None,
+            VoteMeetingModel.company_id.in_(wanted_keys) if wanted_keys else None,
+        ) if p is not None]
+        return mq.where(or_(*preds)) if preds else None
+
     def votes(
         self, company_uuids: list[str] | None, *, date_from: str | None = None, date_to: str | None = None,
         category: str | None = None, against_management_only: bool = False, overrides_only: bool = False,
@@ -246,12 +270,9 @@ class PostgresStewardshipSource:
             wanted_uuids = set(company_uuids) if company_uuids is not None else None
             wanted_keys = {k for k, v in keys.items() if wanted_uuids is not None and v in wanted_uuids}
 
-            # table rows, not ORM objects: every stored meeting is read (over 20,000)
-            mq = select(VoteMeetingModel.__table__)
-            if dt_from is not None:
-                mq = mq.where(VoteMeetingModel.meeting_date >= dt_from)
-            if dt_to is not None:
-                mq = mq.where(VoteMeetingModel.meeting_date <= dt_to)
+            mq = self._meetings_query(dt_from, dt_to, wanted_uuids, wanted_keys, name_scopes)
+            if mq is None:
+                return {**_empty_votes_result(), "name_scope": []}
             by_name: dict[str, list[VoteMeetingModel]] = {q: [] for q, _ in name_scopes or []}
             meetings: dict[str, VoteMeetingModel] = {}
             stored = s.execute(mq.order_by(VoteMeetingModel.meeting_date.desc())).all()

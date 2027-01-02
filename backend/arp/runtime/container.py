@@ -96,3 +96,6 @@ def wire() -> None:
         register_capabilities(*PLATFORM_CAPABILITIES, *argus.CALCULATION_CAPABILITIES)
         set_skills(load_skills())
         _capabilities_registered = True
+    from arp.config import get_settings
+    from arp.platform import telemetry
+    telemetry.configure_otlp(get_settings().otlp_endpoint)

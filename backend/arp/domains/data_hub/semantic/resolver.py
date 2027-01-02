@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import re
 import unicodedata
 from collections import defaultdict
 from functools import lru_cache
@@ -103,17 +104,11 @@ class PostgresEntityResolver:
                 add(ident.company_id, q, True, f"identifier {ident.scheme}")
         key = name_key(q)
         if key:
-            for cid, name in s.execute(select(m.Company.id, m.Company.name).where(not_merged_away())):
-                nk = name_key(name or "")
-                if nk == key or key in nk:
-                    add(cid, name, nk == key, "name" if nk == key else "name contains")
-            for cid, name in s.execute(select(SecurityModel.company_uuid, SecurityModel.name)
-                                       .where(SecurityModel.company_uuid.is_not(None))):
-                if key in name_key(name or ""):
-                    add(cid, name, False, "security name")
-            for row in s.scalars(select(StwCompanyModel).where(StwCompanyModel.name.is_not(None))):
-                if key in name_key(row.name):
-                    add(stw_company_uuid(s, row.company_id), row.name, False, "stewardship name")
+            compact = re.sub(r"[^a-z0-9]", "", key)
+            like = f"%{compact}%" if len(compact) >= 3 and compact.isascii() else None
+            self._scan_names(s, key, add, like=like)
+            if not found and like is not None:  # accent-folded queries (e.g. "nestle" vs "Nestlé") fall back cleanly
+                self._scan_names(s, key, add, like=None)
         ordered = sorted(found.values(), key=lambda h: _rank(h, key))[:limit]
         info = describe_companies(s, [h[0] for h in ordered])
         return [
@@ -121,6 +116,28 @@ class PostgresEntityResolver:
                     match_reason=reason, company=info.get(str(cid)))
             for cid, name, exact, reason in ordered
         ]
+
+    @staticmethod
+    def _scan_names(s, key: str, add, *, like: str | None) -> None:
+        from sqlalchemy import func
+
+        comp_q = select(m.Company.id, m.Company.name).where(not_merged_away())
+        sec_q = select(SecurityModel.company_uuid, SecurityModel.name).where(SecurityModel.company_uuid.is_not(None))
+        stw_q = select(StwCompanyModel).where(StwCompanyModel.name.is_not(None))
+        if like:
+            comp_q = comp_q.where(func.regexp_replace(func.lower(m.Company.name), "[^a-z0-9]", "", "g").like(like))
+            sec_q = sec_q.where(func.regexp_replace(func.lower(SecurityModel.name), "[^a-z0-9]", "", "g").like(like))
+            stw_q = stw_q.where(func.regexp_replace(func.lower(StwCompanyModel.name), "[^a-z0-9]", "", "g").like(like))
+        for cid, name in s.execute(comp_q):
+            nk = name_key(name or "")
+            if nk == key or key in nk:
+                add(cid, name, nk == key, "name" if nk == key else "name contains")
+        for cid, name in s.execute(sec_q):
+            if key in name_key(name or ""):
+                add(cid, name, False, "security name")
+        for row in s.scalars(stw_q):
+            if key in name_key(row.name):
+                add(stw_company_uuid(s, row.company_id), row.name, False, "stewardship name")
 
     def resolve_refs(self, refs: list[str]) -> dict[str, str | None]:
         with transaction(self.dsn) as s:

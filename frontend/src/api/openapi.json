@@ -11681,6 +11681,28 @@
     "title": "NewRules",
     "type": "object"
    },
+   "ApprovePlanRequest": {
+    "properties": {
+     "preview_hash": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Preview Hash"
+     },
+     "strict_inspect": {
+      "default": false,
+      "title": "Strict Inspect",
+      "type": "boolean"
+     }
+    },
+    "title": "ApprovePlanRequest",
+    "type": "object"
+   },
    "DraftRequest": {
     "properties": {
      "brief": {
@@ -125545,6 +125567,23 @@
       }
      }
     ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/ApprovePlanRequest"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Req"
+       }
+      }
+     }
+    },
     "responses": {
      "200": {
       "content": {

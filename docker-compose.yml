@@ -167,8 +167,19 @@ services:
   # back to the backend with a per-run token.
   sandbox:
     build: ./sandbox
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    mem_limit: 3g
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=256m
     environment:
       ARP_API_URL: http://backend:8000
+      ARP_SANDBOX_SHARED_SECRET: ${ARP_SANDBOX_SHARED_SECRET:-}
+      ARP_SANDBOX_REQUIRE_SECRET: ${ARP_SANDBOX_REQUIRE_SECRET:-0}
 
   # Optional (profile `compute`, so a plain `docker compose up` leaves it out):
   # the compute service, arp/compute/server.py (rerank, embeddings, spans,
