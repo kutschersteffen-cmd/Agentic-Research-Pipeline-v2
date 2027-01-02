@@ -489,6 +489,14 @@ class Settings(BaseSettings):
     review_analytics_schedule_enabled: bool = Field(default=False)  # daily; writes the previous month once it has ended
     schedule_poll_seconds: int = Field(default=60, ge=1, description="How often a running scheduler checks the database for a schedule saved by another process (ARP_SCHEDULE_POLL_SECONDS).")
     plan_worker_seconds: float = Field(default=5.0, ge=0, description="How often the plan worker in `arp worker run` scans for plans to run; 0 turns it off (`arp plan worker` runs the same loop on its own).")
+    plan_require_four_eyes: bool = Field(
+        default=False,
+        description="When true, approving a research plan requires approver role and a second person (ARP_PLAN_REQUIRE_FOUR_EYES). Default false uses 2-click inline inspection.",
+    )
+    otlp_endpoint: str | None = Field(
+        default=None,
+        description="Optional OpenTelemetry OTLP/HTTP trace endpoint (ARP_OTLP_ENDPOINT).",
+    )
     job_slots: int = Field(default=8, ge=1, description="Jobs one `arp worker run` process runs at once (ARP_JOB_SLOTS).")
     job_lease_seconds: float = Field(default=60, gt=0, description="How long a running job's lease lasts without a heartbeat; after that another worker takes the job over (ARP_JOB_LEASE_SECONDS).")
     job_heartbeat_seconds: float = Field(default=15, gt=0, description="How often a worker renews its jobs' leases and looks for expired ones; at most a third of the lease (ARP_JOB_HEARTBEAT_SECONDS).")

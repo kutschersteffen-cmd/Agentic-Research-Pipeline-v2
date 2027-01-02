@@ -22017,6 +22017,16 @@ export interface components {
             /** Use Profile */
             use_profile: boolean;
         };
+        /** ApprovePlanRequest */
+        ApprovePlanRequest: {
+            /** Preview Hash */
+            preview_hash?: string | null;
+            /**
+             * Strict Inspect
+             * @default false
+             */
+            strict_inspect: boolean;
+        };
         /** DraftRequest */
         DraftRequest: {
             /** Brief */
@@ -70488,7 +70498,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ApprovePlanRequest"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

@@ -48,11 +48,18 @@ class PostgresActionStore:
     """Data Hub persistence adapter for governed ontology action proposals and approvals."""
 
     def is_company_restricted(self, company_id: str) -> bool:
+        from arp.db.company_view import resolve_ref
+
+        cid: uuid.UUID | None = None
         try:
             cid = uuid.UUID(company_id)
         except ValueError:
-            return False
+            cid = None
         with transaction() as session:
+            if cid is None and hasattr(session, "execute"):
+                cid = resolve_ref(session, company_id)
+            if cid is None:
+                return False
             company = session.get(m.Company, cid)
             return bool(company and company.is_restricted)
 

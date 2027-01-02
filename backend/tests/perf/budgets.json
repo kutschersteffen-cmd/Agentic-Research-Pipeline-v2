@@ -1066,7 +1066,7 @@
       ]
     },
     "flat": true,
-    "max_sql": 53
+    "max_sql": 44
   },
   "POST /api/semantic/query/aggregate-holdings": {
     "body": {
@@ -1074,7 +1074,7 @@
       "metric_id": "open_engagements"
     },
     "flat": true,
-    "max_sql": 23
+    "max_sql": 20
   },
   "POST /api/semantic/query/facts": {
     "body": {
@@ -1085,7 +1085,7 @@
       "trust_floor": "include_simulated"
     },
     "flat": true,
-    "max_sql": 9
+    "max_sql": 6
   },
   "POST /api/semantic/query/resolve-entities": {
     "body": {

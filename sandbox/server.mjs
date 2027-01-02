@@ -33,14 +33,20 @@ if (!/^[1-9][0-9]*$/.test(MAX_PARALLEL)) {
 }
 let running = 0; // /execute requests in progress
 const SECRET = process.env.ARP_SANDBOX_SHARED_SECRET || "";
+const REQUIRE_SECRET = process.env.ARP_SANDBOX_REQUIRE_SECRET === "1" || process.env.NODE_ENV === "production";
+
+if (isMain && REQUIRE_SECRET && !SECRET) {
+  console.error("ARP_SANDBOX_SHARED_SECRET is required when ARP_SANDBOX_REQUIRE_SECRET=1 or NODE_ENV=production");
+  process.exit(1);
+}
 
 function digest(value) {
   return createHash("sha256").update(String(value)).digest();
 }
 
 // Constant time: both sides are hashed to the same length before the compare.
-export function secretMatches(header, secret = SECRET) {
-  if (!secret) return true;
+export function secretMatches(header, secret = SECRET, requireSecret = REQUIRE_SECRET) {
+  if (!secret) return !requireSecret;
   return typeof header === "string" && timingSafeEqual(digest(header), digest(secret));
 }
 
