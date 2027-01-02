@@ -73923,6 +73923,248 @@
     "title": "TaskFile",
     "type": "object"
    },
+   "ActionDiffItem": {
+    "properties": {
+     "after": {
+      "title": "After",
+      "type": "string"
+     },
+     "before": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Before"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     }
+    },
+    "required": [
+     "label",
+     "after"
+    ],
+    "title": "ActionDiffItem",
+    "type": "object"
+   },
+   "ActionExecuteRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "action_id": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Action Id",
+      "type": "string"
+     },
+     "four_eyes": {
+      "default": false,
+      "title": "Four Eyes",
+      "type": "boolean"
+     },
+     "idempotency_key": {
+      "anyOf": [
+       {
+        "maxLength": 128,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Idempotency Key"
+     },
+     "payload": {
+      "additionalProperties": true,
+      "title": "Payload",
+      "type": "object"
+     },
+     "preview_hash": {
+      "anyOf": [
+       {
+        "maxLength": 64,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Preview Hash"
+     },
+     "rationale": {
+      "anyOf": [
+       {
+        "maxLength": 2000,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rationale"
+     }
+    },
+    "required": [
+     "action_id"
+    ],
+    "title": "ActionExecuteRequest",
+    "type": "object"
+   },
+   "ActionPreview": {
+    "properties": {
+     "action_id": {
+      "title": "Action Id",
+      "type": "string"
+     },
+     "approval_policy": {
+      "enum": [
+       "one_click",
+       "two_click_inspect",
+       "four_eyes_opt_in"
+      ],
+      "title": "Approval Policy",
+      "type": "string"
+     },
+     "changes": {
+      "items": {
+       "$ref": "#/components/schemas/ActionDiffItem"
+      },
+      "title": "Changes",
+      "type": "array"
+     },
+     "domain": {
+      "title": "Domain",
+      "type": "string"
+     },
+     "estimated_cost_usd": {
+      "default": 0.0,
+      "title": "Estimated Cost Usd",
+      "type": "number"
+     },
+     "preview_hash": {
+      "title": "Preview Hash",
+      "type": "string"
+     },
+     "risk_tier": {
+      "enum": [
+       "low",
+       "medium",
+       "high"
+      ],
+      "title": "Risk Tier",
+      "type": "string"
+     },
+     "summary": {
+      "title": "Summary",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "warnings": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Warnings",
+      "type": "array"
+     }
+    },
+    "required": [
+     "action_id",
+     "domain",
+     "title",
+     "summary",
+     "risk_tier",
+     "approval_policy",
+     "preview_hash"
+    ],
+    "title": "ActionPreview",
+    "type": "object"
+   },
+   "ActionPreviewRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "action_id": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Action Id",
+      "type": "string"
+     },
+     "payload": {
+      "additionalProperties": true,
+      "title": "Payload",
+      "type": "object"
+     }
+    },
+    "required": [
+     "action_id"
+    ],
+    "title": "ActionPreviewRequest",
+    "type": "object"
+   },
+   "ActionSpecSummary": {
+    "properties": {
+     "action_id": {
+      "title": "Action Id",
+      "type": "string"
+     },
+     "approval_policy": {
+      "enum": [
+       "one_click",
+       "two_click_inspect",
+       "four_eyes_opt_in"
+      ],
+      "title": "Approval Policy",
+      "type": "string"
+     },
+     "description": {
+      "title": "Description",
+      "type": "string"
+     },
+     "domain": {
+      "title": "Domain",
+      "type": "string"
+     },
+     "input_schema": {
+      "additionalProperties": true,
+      "title": "Input Schema",
+      "type": "object"
+     },
+     "required_role": {
+      "title": "Required Role",
+      "type": "string"
+     },
+     "risk_tier": {
+      "enum": [
+       "low",
+       "medium",
+       "high"
+      ],
+      "title": "Risk Tier",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "action_id",
+     "domain",
+     "title",
+     "description",
+     "risk_tier",
+     "approval_policy",
+     "required_role"
+    ],
+    "title": "ActionSpecSummary",
+    "type": "object"
+   },
    "ActionDecisionRequest": {
     "additionalProperties": false,
     "properties": {
@@ -81282,6 +81524,148 @@
      "action"
     ],
     "title": "Suggestion",
+    "type": "object"
+   },
+   "DiscoverRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "domain": {
+      "anyOf": [
+       {
+        "maxLength": 60,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Domain"
+     },
+     "limit": {
+      "default": 15,
+      "maximum": 50.0,
+      "minimum": 1.0,
+      "title": "Limit",
+      "type": "integer"
+     },
+     "query": {
+      "default": "",
+      "maxLength": 200,
+      "title": "Query",
+      "type": "string"
+     }
+    },
+    "title": "DiscoverRequest",
+    "type": "object"
+   },
+   "JobManifest": {
+    "properties": {
+     "description": {
+      "title": "Description",
+      "type": "string"
+     },
+     "domain": {
+      "title": "Domain",
+      "type": "string"
+     },
+     "enqueue_allowed": {
+      "title": "Enqueue Allowed",
+      "type": "boolean"
+     },
+     "kind": {
+      "title": "Kind",
+      "type": "string"
+     },
+     "risk_tier": {
+      "enum": [
+       "low",
+       "medium",
+       "high"
+      ],
+      "title": "Risk Tier",
+      "type": "string"
+     }
+    },
+    "required": [
+     "kind",
+     "domain",
+     "description",
+     "risk_tier",
+     "enqueue_allowed"
+    ],
+    "title": "JobManifest",
+    "type": "object"
+   },
+   "WorkspaceReadRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "limit": {
+      "default": 25,
+      "maximum": 200.0,
+      "minimum": 1.0,
+      "title": "Limit",
+      "type": "integer"
+     },
+     "query": {
+      "anyOf": [
+       {
+        "maxLength": 200,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Query"
+     },
+     "workspace": {
+      "enum": [
+       "theme_lab",
+       "argus",
+       "rfp",
+       "reports"
+      ],
+      "title": "Workspace",
+      "type": "string"
+     }
+    },
+    "required": [
+     "workspace"
+    ],
+    "title": "WorkspaceReadRequest",
+    "type": "object"
+   },
+   "WorkspaceReadResult": {
+    "properties": {
+     "counts": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "title": "Counts",
+      "type": "object"
+     },
+     "items": {
+      "additionalProperties": {
+       "items": {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       "type": "array"
+      },
+      "title": "Items",
+      "type": "object"
+     },
+     "workspace": {
+      "title": "Workspace",
+      "type": "string"
+     }
+    },
+    "required": [
+     "workspace",
+     "counts",
+     "items"
+    ],
+    "title": "WorkspaceReadResult",
     "type": "object"
    },
    "ArbitrationContribution": {
@@ -124991,6 +125375,26 @@
     ]
    }
   },
+  "/api/mcp/v2": {
+   "post": {
+    "description": "MCP v2 JSON-RPC endpoint adding `resources/*` (ontology, metrics, capabilities, actions) and `prompts/*` (Skills).",
+    "operationId": "mcp_v2_api_mcp_v2_post",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Mcp V2",
+    "tags": [
+     "mcp"
+    ]
+   }
+  },
   "/api/me": {
    "get": {
     "operationId": "me_api_me_get",
@@ -133088,6 +133492,144 @@
     ]
    }
   },
+  "/api/semantic/actions/catalog": {
+   "get": {
+    "description": "List declarative kinetic actions with their risk tier (`low`=1-click, `medium`/`high`=2-click inspect) and schemas.",
+    "operationId": "list_kinetic_action_catalog_api_semantic_actions_catalog_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "domain",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Domain"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ActionSpecSummary"
+         },
+         "title": "Response List Kinetic Action Catalog Api Semantic Actions Catalog Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Kinetic Action Catalog",
+    "tags": [
+     "semantic"
+    ]
+   }
+  },
+  "/api/semantic/actions/execute": {
+   "post": {
+    "description": "Execute a registered kinetic action (`1-click` for low risk, `2-click` verified by `preview_hash` for medium/high).",
+    "operationId": "execute_kinetic_action_api_semantic_actions_execute_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ActionExecuteRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ActionReceipt"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Execute Kinetic Action",
+    "tags": [
+     "semantic"
+    ]
+   }
+  },
+  "/api/semantic/actions/preview": {
+   "post": {
+    "description": "Compute a structured before/after diff, cost estimate, and state-bound `preview_hash` for 2-click inspection.",
+    "operationId": "preview_kinetic_action_api_semantic_actions_preview_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ActionPreviewRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ActionPreview"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Preview Kinetic Action",
+    "tags": [
+     "semantic"
+    ]
+   }
+  },
   "/api/semantic/actions/propose": {
    "post": {
     "description": "Propose a governed write-back action (`PENDING_APPROVAL`); refuses viewers and restricted (MNPI) issuers.",
@@ -133288,6 +133830,60 @@
      }
     },
     "summary": "Reject Ontology Action",
+    "tags": [
+     "semantic"
+    ]
+   }
+  },
+  "/api/semantic/jobs/catalog": {
+   "get": {
+    "description": "List all registered background worker job kinds with domain, risk tier, and enqueue allowlist policy.",
+    "operationId": "list_semantic_jobs_api_semantic_jobs_catalog_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "domain",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Domain"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/JobManifest"
+         },
+         "title": "Response List Semantic Jobs Api Semantic Jobs Catalog Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Semantic Jobs",
     "tags": [
      "semantic"
     ]
@@ -133558,6 +134154,50 @@
      }
     },
     "summary": "Describe Ontology",
+    "tags": [
+     "agent-semantic"
+    ]
+   }
+  },
+  "/api/semantic/query/discover": {
+   "post": {
+    "description": "Progressive capability discovery across core reads, Wave-1 workspaces, and Kinetic Actions (viewer+).",
+    "operationId": "discover_capabilities",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DiscoverRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Discover Capabilities",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Discover Semantic Capabilities",
     "tags": [
      "agent-semantic"
     ]
@@ -134272,6 +134912,48 @@
      }
     },
     "summary": "Query Votes",
+    "tags": [
+     "agent-semantic"
+    ]
+   }
+  },
+  "/api/semantic/query/workspace-read": {
+   "post": {
+    "description": "Read real Wave-1 domain workspaces (`theme_lab`, `argus`, `rfp`, `reports`) (viewer+).",
+    "operationId": "query_workspace",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/WorkspaceReadRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/WorkspaceReadResult"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Read Wave1 Workspace",
     "tags": [
      "agent-semantic"
     ]

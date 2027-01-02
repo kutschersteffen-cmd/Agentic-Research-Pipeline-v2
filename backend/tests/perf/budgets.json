@@ -661,6 +661,14 @@
     "flat": true,
     "max_sql": 1
   },
+  "GET /api/semantic/actions/catalog": {
+    "flat": true,
+    "max_sql": 0
+  },
+  "GET /api/semantic/jobs/catalog": {
+    "flat": true,
+    "max_sql": 0
+  },
   "GET /api/semantic/metrics": {
     "flat": true,
     "max_sql": 3

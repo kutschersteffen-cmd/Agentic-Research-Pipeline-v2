@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from arp.platform.agent.catalog import catalog
+from arp.platform.semantic.trust import _FLOOR_DEPTH
 
 SKILLS_DIR = Path(__file__).parent
 ROUTE_ORDER = ("read", "code", "documents", "plan")  # the routes a skill may list, in the order the prompt shows them
@@ -29,9 +30,23 @@ class Skill:
     instructions: str
     triggers: tuple[str, ...] = ()
     advisory: bool = False  # matched from the question, not picked: it adds its instructions and limits nothing
+    min_trust_floor: str | None = None
+    required_metrics: tuple[str, ...] = ()
+    target_agents: tuple[str, ...] = ()
+    output_contract: str | None = None
 
     def prompt_block(self) -> str:
         return f"\n\nSkill {self.id}:\n{self.instructions}"
+
+    def effective_trust_floor(self, caller_floor: str) -> str:
+        """A skill may tighten the epistemic trust floor (lower depth = stricter, e.g. `published`), never loosen it."""
+        if not self.min_trust_floor or self.min_trust_floor not in _FLOOR_DEPTH:
+            return caller_floor
+        if caller_floor not in _FLOOR_DEPTH:
+            return self.min_trust_floor
+        if _FLOOR_DEPTH[self.min_trust_floor] < _FLOOR_DEPTH[caller_floor]:
+            return self.min_trust_floor
+        return caller_floor
 
     def refusal(self, route: str, capability: str | None) -> str | None:
         """Why this skill does not allow the routed turn, or None."""
@@ -42,7 +57,6 @@ class Skill:
         if route == "read" and capability not in self.capabilities:
             return f"{capability} is not allowed by skill {self.id}"
         return None
-
 
     @property
     def limited_capabilities(self) -> list[str] | None:
@@ -112,11 +126,23 @@ def _load(path: Path) -> Skill:
             raise ValueError(f"unknown route {route}")
     _check_capabilities(capabilities)
     triggers = _parse_triggers(fields.get("triggers"))
+    min_floor = fields.get("min_trust_floor") or None
+    if min_floor is not None and min_floor not in _FLOOR_DEPTH:
+        raise ValueError(f"unknown min_trust_floor {min_floor}")
+    required_metrics = tuple(_csv(fields["required_metrics"])) if fields.get("required_metrics") else ()
+    target_agents = tuple(_csv(fields["target_agents"])) if fields.get("target_agents") else ()
+    output_contract = fields.get("output_contract") or None
     if not body:
         raise ValueError("body is empty")
     if len(body) > MAX_BODY:
         raise ValueError(f"body is {len(body)} chars, max {MAX_BODY}")
-    return Skill(folder, fields["description"], routes, capabilities, body, triggers)
+    return Skill(
+        folder, fields["description"], routes, capabilities, body, triggers,
+        min_trust_floor=min_floor,
+        required_metrics=required_metrics,
+        target_agents=target_agents,
+        output_contract=output_contract,
+    )
 
 
 def load_skills(folder: Path = SKILLS_DIR) -> list[Skill]:

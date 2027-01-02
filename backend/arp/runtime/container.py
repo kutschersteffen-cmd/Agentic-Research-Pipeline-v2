@@ -98,4 +98,7 @@ def wire() -> None:
         _capabilities_registered = True
     from arp.config import get_settings
     from arp.platform import telemetry
+    from arp.runtime.wave1_capabilities import register_wave1_actions
+
     telemetry.configure_otlp(get_settings().otlp_endpoint)
+    register_wave1_actions()
