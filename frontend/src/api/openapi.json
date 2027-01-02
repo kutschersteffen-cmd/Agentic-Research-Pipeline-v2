@@ -957,7 +957,10 @@
       "enum": [
        "ask",
        "exploration",
-       "plan"
+       "plan",
+       "turn",
+       "thread",
+       "board"
       ],
       "title": "Kind",
       "type": "string"
@@ -12105,7 +12108,10 @@
        "brief",
        "ask",
        "exploration",
-       "plan"
+       "plan",
+       "turn",
+       "thread",
+       "board"
       ],
       "title": "Source Kind",
       "type": "string"
@@ -97662,6 +97668,65 @@
     ]
    }
   },
+  "/api/agent/boards/{thread_kind}/{thread_id}/export/{fmt}": {
+   "post": {
+    "description": "Export all blocks of an Agent Board (`plan`, `exploration`, or `chat`) as MD, HTML, JSON, DOCX, XLSX, PPTX, or PDF.",
+    "operationId": "export_board_api_agent_boards__thread_kind___thread_id__export__fmt__post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "thread_kind",
+      "required": true,
+      "schema": {
+       "title": "Thread Kind",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "thread_id",
+      "required": true,
+      "schema": {
+       "title": "Thread Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "fmt",
+      "required": true,
+      "schema": {
+       "title": "Fmt",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Export Board",
+    "tags": [
+     "agent-board"
+    ]
+   }
+  },
   "/api/agent/explorations": {
    "get": {
     "description": "Every exploration, newest first.",
@@ -98236,9 +98301,70 @@
     ]
    }
   },
+  "/api/agent/turns/deliverable/{fmt}": {
+   "post": {
+    "description": "Universal 8-format deliverable export (docx, xlsx, pptx, pdf, md, html, csv, json) with disclosure guard.",
+    "operationId": "export_turn_deliverable_api_agent_turns_deliverable__fmt__post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "fmt",
+      "required": true,
+      "schema": {
+       "enum": [
+        "docx",
+        "xlsx",
+        "pptx",
+        "pdf",
+        "md",
+        "html",
+        "csv",
+        "json"
+       ],
+       "title": "Fmt",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TurnExportRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Export Turn Deliverable",
+    "tags": [
+     "agent"
+    ]
+   }
+  },
   "/api/agent/turns/export/{fmt}": {
    "post": {
-    "description": "The answer as one file; the disclosure guard answers 422 as for the Word export.",
+    "description": "The answer as Word, PowerPoint, Excel, or PDF; the disclosure guard answers 422 as for the Word export.",
     "operationId": "export_turn_api_agent_turns_export__fmt__post",
     "parameters": [
      {

@@ -368,7 +368,7 @@ class PresentationOrigin(BaseModel):
     """What made a Present report on the Agent screen (spec presentation-agent, slice 1)."""
 
     created_by: str
-    source_kind: Literal["brief", "ask", "exploration", "plan"]
+    source_kind: Literal["brief", "ask", "exploration", "plan", "turn", "thread", "board"]
     source_id: str | None = None
 
 

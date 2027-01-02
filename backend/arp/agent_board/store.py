@@ -52,7 +52,13 @@ class BoardStore:
 
         self.engine = get_engine(dsn)
 
-    def thread_exists(self, thread_kind: str, thread_id: str) -> bool:
+    def thread_exists(self, thread_kind: str, thread_id: str, *, owner: str | None = None) -> bool:
+        if thread_kind == "chat":
+            from arp.db.agent_models import AgentThreadModel
+
+            with Session(self.engine) as s:
+                thr = s.get(AgentThreadModel, thread_id)
+                return thr is not None and (owner is None or thr.asked_by == owner)
         if thread_kind == "exploration":
             from arp.db.agent_models import AgentExploration
 
@@ -67,8 +73,21 @@ class BoardStore:
         with Session(self.engine) as s:
             return s.get(ResearchPlan, thread_id) is not None
 
-    def thread_data(self, thread_kind: str, thread_id: str) -> dict:
-        """The thread data for a draw (spec "Drawing"): a plan's, or an exploration's question, status and result."""
+    def thread_data(self, thread_kind: str, thread_id: str, *, owner: str | None = None) -> dict:
+        """The thread data for a draw: a plan's, exploration's, or chat thread's turns and results."""
+        if thread_kind == "chat":
+            from arp.db.agent_models import AgentThreadModel, AgentTurnModel
+
+            with Session(self.engine) as s:
+                thr = s.get(AgentThreadModel, thread_id)
+                if thr is None or (owner is not None and thr.asked_by != owner):
+                    return {"thread_id": thread_id, "turns": [], "question": "", "result": None, "narrative": None}
+                rows = s.scalars(select(AgentTurnModel).where(AgentTurnModel.thread_id == thread_id)
+                                 .order_by(AgentTurnModel.seq)).all()
+                turns = [dict(r.body or {}) for r in rows]
+                latest = turns[-1] if turns else {}
+                return {"thread_id": thread_id, "turns": turns, "question": latest.get("question", ""),
+                        "result": latest.get("result"), "narrative": latest.get("narrative")}
         if thread_kind == "exploration":
             from arp.db.agent_models import AgentArtifact, AgentExploration
 

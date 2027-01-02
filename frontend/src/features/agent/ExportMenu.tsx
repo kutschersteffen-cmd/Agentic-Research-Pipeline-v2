@@ -10,7 +10,14 @@ import { reportOf } from "../../lib/report";
 import { AnswerVotesFile, type FileRecord } from "../stewardiq";
 
 const FILES: { fmt: TurnFileFormat; label: string }[] = [
-  { fmt: "xlsx", label: "Excel" }, { fmt: "pptx", label: "PowerPoint" }, { fmt: "docx", label: "Word" }, { fmt: "pdf", label: "PDF" },
+  { fmt: "xlsx", label: "Excel" },
+  { fmt: "pptx", label: "PowerPoint" },
+  { fmt: "docx", label: "Word" },
+  { fmt: "pdf", label: "PDF" },
+  { fmt: "md", label: "Markdown" },
+  { fmt: "html", label: "HTML" },
+  { fmt: "csv", label: "CSV" },
+  { fmt: "json", label: "JSON" },
 ];
 
 /** What a file of the answer must not say: shown above the answer's buttons, and it stops the export when the wording is prohibited. */
@@ -25,11 +32,14 @@ export function DisclosureNote({ turn }: { turn: AgentTurn }) {
   );
 }
 
-/** Export of one answer: Excel, PowerPoint, Word, PDF, or the text on the clipboard. */
+type DrawnFormat = "docx" | "pptx" | "xlsx" | "pdf";
+const isDrawn = (fmt: TurnFileFormat): fmt is DrawnFormat => fmt === "docx" || fmt === "pptx" || fmt === "xlsx" || fmt === "pdf";
+
+/** Export of one answer: Excel, PowerPoint, Word, PDF, Markdown, HTML, CSV, JSON, or clipboard copy. */
 export function ExportMenu({ turn }: { turn: TurnFile }) {
   const [state, setState] = useState<{ busy?: boolean; note?: string; error?: string }>({});
   /** The format whose voting records are being drawn. */
-  const [drawing, setDrawing] = useState<TurnFileFormat | null>(null);
+  const [drawing, setDrawing] = useState<DrawnFormat | null>(null);
   const box = useRef<HTMLSpanElement>(null);
   const report = [turn.result, ...(turn.earlier_reads ?? []).map((r) => r.result)].map(reportOf).find((r) => r?.companies?.length);
 
@@ -47,7 +57,14 @@ export function ExportMenu({ turn }: { turn: TurnFile }) {
     setDrawing(null);
     void run(() => downloadTurnFile(turn, fmt, records));
   }
-  const pick = (fmt: TurnFileFormat) => { if (report) { setState({ busy: true }); setDrawing(fmt); } else save(fmt); };
+  const pick = (fmt: TurnFileFormat) => {
+    if (report && isDrawn(fmt)) {
+      setState({ busy: true });
+      setDrawing(fmt);
+    } else {
+      save(fmt);
+    }
+  };
   useEffect(() => {
     if (!state.note) return;
     const t = setTimeout(() => setState({}), 2000);
