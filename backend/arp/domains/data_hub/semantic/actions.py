@@ -56,7 +56,7 @@ class PostgresActionStore:
         except ValueError:
             cid = None
         with transaction() as session:
-            if cid is None:
+            if cid is None and hasattr(session, "execute"):
                 cid = resolve_ref(session, company_id)
             if cid is None:
                 return False

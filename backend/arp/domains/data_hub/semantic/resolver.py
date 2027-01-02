@@ -104,8 +104,8 @@ class PostgresEntityResolver:
                 add(ident.company_id, q, True, f"identifier {ident.scheme}")
         key = name_key(q)
         if key:
-            tokens = [t for t in re.findall(r"[A-Za-z0-9]{2,}", q) if t.lower() not in {"ag", "se", "inc", "ltd", "plc", "corp", "gmbh", "sa", "nv"}]
-            like = f"%{max(tokens, key=len)}%" if tokens else None
+            compact = re.sub(r"[^a-z0-9]", "", key)
+            like = f"%{compact}%" if len(compact) >= 3 and compact.isascii() else None
             self._scan_names(s, key, add, like=like)
             if not found and like is not None:  # accent-folded queries (e.g. "nestle" vs "Nestlé") fall back cleanly
                 self._scan_names(s, key, add, like=None)
@@ -119,13 +119,15 @@ class PostgresEntityResolver:
 
     @staticmethod
     def _scan_names(s, key: str, add, *, like: str | None) -> None:
+        from sqlalchemy import func
+
         comp_q = select(m.Company.id, m.Company.name).where(not_merged_away())
         sec_q = select(SecurityModel.company_uuid, SecurityModel.name).where(SecurityModel.company_uuid.is_not(None))
         stw_q = select(StwCompanyModel).where(StwCompanyModel.name.is_not(None))
         if like:
-            comp_q = comp_q.where(m.Company.name.ilike(like))
-            sec_q = sec_q.where(SecurityModel.name.ilike(like))
-            stw_q = stw_q.where(StwCompanyModel.name.ilike(like))
+            comp_q = comp_q.where(func.regexp_replace(func.lower(m.Company.name), "[^a-z0-9]", "", "g").like(like))
+            sec_q = sec_q.where(func.regexp_replace(func.lower(SecurityModel.name), "[^a-z0-9]", "", "g").like(like))
+            stw_q = stw_q.where(func.regexp_replace(func.lower(StwCompanyModel.name), "[^a-z0-9]", "", "g").like(like))
         for cid, name in s.execute(comp_q):
             nk = name_key(name or "")
             if nk == key or key in nk:

@@ -50,13 +50,20 @@ class TemplateRequest(BaseModel):
 
 class ApprovePlanRequest(BaseModel):
     preview_hash: str | None = None
+    strict_inspect: bool = False
 
 
 def _plan_preview_hash(plan: dict) -> str:
     import hashlib
+    import json
 
-    raw = f"{plan.get('script', '')}|{plan.get('budget_usd')}"
-    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
+    canonical = json.dumps(
+        {"script": plan.get("script", ""), "budget_usd": plan.get("budget_usd"), "status": plan.get("status")},
+        sort_keys=True,
+        separators=(",", ":"),
+        default=str,
+    )
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:24]
 
 
 def _get(store: PlanStore, plan_id: str) -> dict:
@@ -143,7 +150,10 @@ def approve_plan(
     plan = _current(store, plan_id)
     if plan["status"] != "draft":
         raise HTTPException(409, "only a draft plan can be approved")
-    if req is not None and req.preview_hash is not None and req.preview_hash != _plan_preview_hash(plan):
+    expected = _plan_preview_hash(plan)
+    if req is not None and req.strict_inspect and not req.preview_hash:
+        raise HTTPException(409, "preview_hash is required when strict_inspect is enabled")
+    if req is not None and req.preview_hash is not None and req.preview_hash != expected:
         raise HTTPException(409, "plan changed since inspection; refresh and confirm again")
     if get_settings().plan_require_four_eyes:
         if ROLE_RANK.get(principal.role, -1) < ROLE_RANK["approver"]:

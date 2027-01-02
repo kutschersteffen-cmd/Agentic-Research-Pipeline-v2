@@ -11693,6 +11693,11 @@
        }
       ],
       "title": "Preview Hash"
+     },
+     "strict_inspect": {
+      "default": false,
+      "title": "Strict Inspect",
+      "type": "boolean"
      }
     },
     "title": "ApprovePlanRequest",

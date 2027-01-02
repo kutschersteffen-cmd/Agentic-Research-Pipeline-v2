@@ -21981,6 +21981,11 @@ export interface components {
         ApprovePlanRequest: {
             /** Preview Hash */
             preview_hash?: string | null;
+            /**
+             * Strict Inspect
+             * @default false
+             */
+            strict_inspect: boolean;
         };
         /** DraftRequest */
         DraftRequest: {

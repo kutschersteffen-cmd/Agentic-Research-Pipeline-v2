@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import re
+import threading
 from collections import defaultdict
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
@@ -489,13 +490,15 @@ class QueryOperationsResponse(BaseModel):
 
 
 _CATALOG_TTL_S = 5.0
-_catalog_cache: tuple[int, float, list[MetricDef]] | None = None
+_CATALOG_LOCK = threading.Lock()
+_catalog_cache: tuple[object, float, list[MetricDef]] | None = None
 
 
 def invalidate_catalog_cache() -> None:
     """Clear the short-lived MetricCatalog process cache (called after overlay writes or adapter swaps)."""
     global _catalog_cache
-    _catalog_cache = None
+    with _CATALOG_LOCK:
+        _catalog_cache = None
 
 
 def _catalog() -> list[MetricDef]:
@@ -504,10 +507,12 @@ def _catalog() -> list[MetricDef]:
     global _catalog_cache
     source = registry.get("MetricSource")
     now = time.monotonic()
-    if _catalog_cache is not None and _catalog_cache[0] == id(source) and now - _catalog_cache[1] < _CATALOG_TTL_S:
-        return _catalog_cache[2]
+    with _CATALOG_LOCK:
+        if _catalog_cache is not None and _catalog_cache[0] is source and now - _catalog_cache[1] < _CATALOG_TTL_S:
+            return _catalog_cache[2]
     merged = merge_catalog(source.list_metrics(), source.overlays())
-    _catalog_cache = (id(source), now, merged)
+    with _CATALOG_LOCK:
+        _catalog_cache = (source, now, merged)
     return merged
 
 
@@ -565,7 +570,7 @@ class _Picked:
         by_key: dict[tuple, list[StoredFact]] = defaultdict(list)
         for sf in facts:
             fact_wall = getattr(sf, "wall_id", None)
-            if principal.wall_id and fact_wall and fact_wall != principal.wall_id:
+            if fact_wall is not None and principal.wall_id != fact_wall:
                 self.wall_filtered_count += 1
                 continue
             if not is_entitled(sf.source_slug, principal.entitled_sources):
