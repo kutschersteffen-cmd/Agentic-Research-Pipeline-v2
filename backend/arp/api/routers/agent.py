@@ -752,17 +752,24 @@ STREAM_MAX_SECONDS = 5 * 60
 
 
 async def _wait_for_job_turn(turn_id: str, turns: TurnStore, user_id: str, route: str, label: str):
-    """Yields a `status` event every second or so while the stored turn is `running`, for at most
-    `STREAM_MAX_SECONDS` (the client then reads the turn with GET)."""
+    """Streams live `agent_turn_events` while the stored turn is `running`, plus a status heartbeat,
+    for at most `STREAM_MAX_SECONDS` (the client can resume with `GET /api/agent/turns/{turn_id}/events`)."""
+    from arp.agent import turn_events
+
     deadline = time.monotonic() + STREAM_MAX_SECONDS
     ticks = 0
+    cursor = 0
     while time.monotonic() < deadline:
+        live = await run_in_threadpool(turn_events.events_for_turn, turns.dsn, turn_id, user_id, after_event_id=cursor)
+        for ev in live:
+            cursor = max(cursor, ev["event_id"])
+            yield turn_events.format_sse(ev["event_type"], ev["payload"], event_id=ev["event_id"])
         current = await run_in_threadpool(turns.get, turn_id, user_id)
         if current is None or current["status"] != "running":
             return
         await asyncio.sleep(STREAM_POLL_SECONDS)
         ticks += 1
-        if ticks % 2 == 0:
+        if ticks % 2 == 0 and not live:
             read = (current.get("steps") or [{}])[-1].get("capability")  # an assignment stores its steps while it runs
             yield _sse("status", {"stage": "executing", "route": route, "label": _stage_label("read", read) if read else label})
 
@@ -773,10 +780,13 @@ async def stream_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(tu
                             principal: Principal = Depends(current_user),
                             reports: ReportingStore = Depends(get_reporting_store),
                             run_store: RunStore = Depends(get_run_store)) -> StreamingResponse:
-    """SSE streaming variant of `POST /api/agent/turns` emitting live `status`, `read` (the data of a
-    read, while the model still writes), `delta`, and final `done` events."""
+    """SSE streaming variant of `POST /api/agent/turns` emitting `turn.created`, live `status`, `read`,
+    worker sub-events (`code.executed`, `step.progress`, `ui.block`), `delta`, and final `done` events."""
+    from arp.agent import turn_events
+
     log_of_steps = _asked_now()
     skill, history, earlier, context, effective_settings = await _prepare(req, turns, principal, settings)
+    pre_thread_id = req.thread_id or f"thr_{uuid.uuid4().hex}"
 
     async def events():
         yield _sse("status", {"stage": "routing", "label": "Reading the question…"})
@@ -794,6 +804,13 @@ async def stream_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(tu
         })
         if _runs_as_job(routing, skill):
             turn = await _queue_turn(req, routing, skill, effective_settings, principal, turns, context)
+            ev = await run_in_threadpool(
+                turn_events.safe_publish_event, turns.dsn, thread_id=turn["thread_id"], turn_id=turn["turn_id"],
+                asked_by=principal.user_id, event_type="turn.created",
+                payload={"turn_id": turn["turn_id"], "thread_id": turn["thread_id"], "route": routing.route, "skill_id": skill.id if skill else None},
+            )
+            yield turn_events.format_sse("turn.created", {"turn_id": turn["turn_id"], "thread_id": turn["thread_id"], "route": routing.route},
+                                         event_id=ev["event_id"] if ev else None)
             if turn["status"] == "running":
                 yield _sse("status", {"stage": "queued", "route": routing.route, "label": _stage_label(routing.route, None),
                                       "turn_id": turn["turn_id"], "thread_id": turn["thread_id"]})
@@ -802,7 +819,7 @@ async def stream_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(tu
                     yield event
                 settled = await run_in_threadpool(turns.get, turn["turn_id"], principal.user_id)
                 if settled is not None and settled["status"] == "running":
-                    return  # still going: the client reads the turn with GET
+                    return  # still going: the client reads the turn with GET or /events
                 turn = settled or {**turn, **failed("the turn is gone")}
         else:
             reads: asyncio.Queue[dict[str, Any] | None] = asyncio.Queue()
@@ -819,10 +836,21 @@ async def stream_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(tu
                 work.cancel()  # the client left; no effect on a finished task
             turn = _new_turn(req, routing, skill, outcome)
             await run_in_threadpool(_store_answered, turns, turn, log_of_steps, req, context, principal, effective_settings)
+            await run_in_threadpool(
+                turn_events.safe_publish_event, turns.dsn, thread_id=turn.get("thread_id", pre_thread_id),
+                turn_id=turn["turn_id"], asked_by=principal.user_id, event_type="turn.created",
+                payload={"turn_id": turn["turn_id"], "thread_id": turn.get("thread_id", pre_thread_id), "route": routing.route},
+            )
         text = _extract_stream_text(turn)
         for i in range(0, len(text), 120):
             yield _sse("delta", {"text": text[i : i + 120]})
-        yield _sse("done", turn)
+        done_ev = await run_in_threadpool(
+            turn_events.safe_publish_event, turns.dsn, thread_id=turn.get("thread_id", pre_thread_id),
+            turn_id=turn["turn_id"], asked_by=principal.user_id, event_type="turn.completed",
+            payload={"turn_id": turn["turn_id"], "thread_id": turn.get("thread_id", pre_thread_id),
+                     "status": turn.get("status"), "route": turn.get("route")},
+        )
+        yield turn_events.format_sse("done", turn, event_id=done_ev["event_id"] if done_ev else None)
 
     return StreamingResponse(
         events(),

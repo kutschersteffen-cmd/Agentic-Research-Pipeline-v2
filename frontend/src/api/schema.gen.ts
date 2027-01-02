@@ -435,8 +435,8 @@ export interface paths {
         put?: never;
         /**
          * Stream Agent Turn
-         * @description SSE streaming variant of `POST /api/agent/turns` emitting live `status`, `read` (the data of a
-         *     read, while the model still writes), `delta`, and final `done` events.
+         * @description SSE streaming variant of `POST /api/agent/turns` emitting `turn.created`, live `status`, `read`,
+         *     worker sub-events (`code.executed`, `step.progress`, `ui.block`), `delta`, and final `done` events.
          */
         post: operations["stream_agent_turn_api_agent_turns_stream_post"];
         delete?: never;
@@ -508,6 +508,26 @@ export interface paths {
         };
         /** Download Audit Trail */
         get: operations["download_audit_trail_api_agent_turns__turn_id__audit__fmt__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/agent/turns/{turn_id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stream Turn Events
+         * @description Replay persisted events for `turn_id` after `Last-Event-ID` and stream live worker events until terminal.
+         */
+        get: operations["stream_turn_events_api_agent_turns__turn_id__events_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8404,6 +8424,26 @@ export interface paths {
         get: operations["get_settings_api_engagement_tracker_settings_get"];
         /** Put Settings */
         put: operations["put_settings_api_engagement_tracker_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/events/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stream User Events
+         * @description Global per-user notification stream pushing turn completions, gate approvals, and action receipts.
+         */
+        get: operations["stream_user_events_api_events_stream_get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -52630,6 +52670,44 @@ export interface operations {
             };
         };
     };
+    stream_turn_events_api_agent_turns__turn_id__events_get: {
+        parameters: {
+            query?: {
+                after?: number | null;
+                max_seconds?: number;
+                /** @description Replay persisted events and close immediately (useful for catch-up/tests). */
+                once?: boolean;
+            };
+            header?: {
+                "Last-Event-ID"?: string | null;
+            };
+            path: {
+                turn_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     propose_turn_change_api_agent_turns__turn_id__propose_post: {
         parameters: {
             query?: never;
@@ -67762,6 +67840,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ControlSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stream_user_events_api_events_stream_get: {
+        parameters: {
+            query?: {
+                after?: number | null;
+                max_seconds?: number;
+                once?: boolean;
+            };
+            header?: {
+                "Last-Event-ID"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
