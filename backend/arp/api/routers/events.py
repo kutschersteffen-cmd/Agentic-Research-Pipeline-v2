@@ -1,7 +1,7 @@
 """Unified realtime SSE event streams for agent turns (`Last-Event-ID` replay) and global user notifications.
 
-Backed by Postgres `agent_turn_events` + `pg_notify` so workers (`arp worker run`) push live tool/code/gate
-progress without continuous frontend polling loops.
+Backed by Postgres `agent_turn_events` + `pg_notify` / `LISTEN` so workers (`arp worker run`) push live
+tool/code/gate progress without continuous 250ms DB polling loops.
 """
 
 from __future__ import annotations
@@ -9,7 +9,7 @@ from __future__ import annotations
 import asyncio
 from typing import Any
 
-from fastapi import APIRouter, Depends, Header, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 from starlette.concurrency import run_in_threadpool
 
@@ -21,8 +21,8 @@ from arp.db.session import require_dsn
 
 router = APIRouter(tags=["agent"])
 
-_POLL_SECONDS = 0.25
-_KEEPALIVE_TICKS = 40
+_LISTEN_TIMEOUT_SECONDS = 5.0
+_KEEPALIVE_TICKS = 3
 
 
 def _parse_cursor(last_event_id: str | None, after: int | None) -> int:
@@ -37,8 +37,9 @@ def _parse_cursor(last_event_id: str | None, after: int | None) -> int:
 
 
 @router.get("/api/agent/turns/{turn_id}/events")
-async def stream_turn_events(
+def stream_turn_events(
     turn_id: str,
+    request: Request,
     after: int | None = Query(default=None, ge=0),
     max_seconds: float = Query(default=300.0, gt=0, le=600.0),
     once: bool = Query(default=False, description="Replay persisted events and close immediately (useful for catch-up/tests)."),
@@ -48,6 +49,8 @@ async def stream_turn_events(
 ) -> StreamingResponse:
     """Replay persisted events for `turn_id` after `Last-Event-ID` and stream live worker events until terminal."""
     dsn = require_dsn(settings)
+    if not turn_events.turn_owned_by(dsn, turn_id, principal.user_id):
+        raise HTTPException(status_code=404, detail=f"Turn {turn_id!r} not found")
     cursor = _parse_cursor(last_event_id, after)
 
     async def gen():
@@ -63,13 +66,14 @@ async def stream_turn_events(
                 yield turn_events.format_sse(ev["event_type"], ev["payload"], event_id=ev["event_id"])
                 if ev["event_type"] in turn_events.TERMINAL_EVENTS:
                     return
-            if once or loop.time() >= deadline:
+            if once or loop.time() >= deadline or await request.is_disconnected():
                 return
+            remaining = max(0.1, min(_LISTEN_TIMEOUT_SECONDS, deadline - loop.time()))
+            await turn_events.wait_for_event(dsn, timeout=remaining)
             idle += 1
             if idle >= _KEEPALIVE_TICKS:
                 idle = 0
                 yield ": keepalive\n\n"
-            await asyncio.sleep(_POLL_SECONDS)
 
     return StreamingResponse(
         gen(),
@@ -79,7 +83,8 @@ async def stream_turn_events(
 
 
 @router.get("/api/events/stream")
-async def stream_user_events(
+def stream_user_events(
+    request: Request,
     after: int | None = Query(default=None, ge=0),
     max_seconds: float = Query(default=120.0, gt=0, le=600.0),
     once: bool = Query(default=False),
@@ -91,7 +96,7 @@ async def stream_user_events(
     dsn = require_dsn(settings)
     cursor = _parse_cursor(last_event_id, after)
     if after is None and not last_event_id and not once:
-        cursor = await run_in_threadpool(turn_events.latest_event_id, dsn, principal.user_id)
+        cursor = turn_events.latest_event_id(dsn, principal.user_id)
 
     async def gen():
         nonlocal cursor
@@ -112,13 +117,14 @@ async def stream_user_events(
                     "created_at": ev["created_at"],
                 }
                 yield turn_events.format_sse("notification", payload, event_id=ev["event_id"])
-            if once or loop.time() >= deadline:
+            if once or loop.time() >= deadline or await request.is_disconnected():
                 return
+            remaining = max(0.1, min(_LISTEN_TIMEOUT_SECONDS, deadline - loop.time()))
+            await turn_events.wait_for_event(dsn, timeout=remaining)
             idle += 1
             if idle >= _KEEPALIVE_TICKS:
                 idle = 0
                 yield ": keepalive\n\n"
-            await asyncio.sleep(_POLL_SECONDS)
 
     return StreamingResponse(
         gen(),

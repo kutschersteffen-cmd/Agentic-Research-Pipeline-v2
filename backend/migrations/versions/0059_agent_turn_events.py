@@ -35,8 +35,9 @@ def upgrade() -> None:
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
         if_not_exists=True,
     )
-    op.execute("CREATE INDEX IF NOT EXISTS ix_agent_turn_events_turn_seq ON agent_turn_events (turn_id, seq)")
+    op.execute("CREATE UNIQUE INDEX IF NOT EXISTS uq_agent_turn_events_turn_seq ON agent_turn_events (turn_id, seq)")
     op.execute("CREATE INDEX IF NOT EXISTS ix_agent_turn_events_user_event ON agent_turn_events (asked_by, event_id DESC)")
+    op.execute("SELECT arp_journal_table('agent_turn_events')")
     op.execute("SELECT arp_count_changes('agent_turn_events')")
 
 

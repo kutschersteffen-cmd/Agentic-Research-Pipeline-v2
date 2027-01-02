@@ -751,14 +751,14 @@ STREAM_POLL_SECONDS = 0.5
 STREAM_MAX_SECONDS = 5 * 60
 
 
-async def _wait_for_job_turn(turn_id: str, turns: TurnStore, user_id: str, route: str, label: str):
+async def _wait_for_job_turn(turn_id: str, turns: TurnStore, user_id: str, route: str, label: str, *, after_event_id: int = 0):
     """Streams live `agent_turn_events` while the stored turn is `running`, plus a status heartbeat,
     for at most `STREAM_MAX_SECONDS` (the client can resume with `GET /api/agent/turns/{turn_id}/events`)."""
     from arp.agent import turn_events
 
     deadline = time.monotonic() + STREAM_MAX_SECONDS
     ticks = 0
-    cursor = 0
+    cursor = after_event_id
     while time.monotonic() < deadline:
         live = await run_in_threadpool(turn_events.events_for_turn, turns.dsn, turn_id, user_id, after_event_id=cursor)
         for ev in live:
@@ -786,7 +786,6 @@ async def stream_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(tu
 
     log_of_steps = _asked_now()
     skill, history, earlier, context, effective_settings = await _prepare(req, turns, principal, settings)
-    pre_thread_id = req.thread_id or f"thr_{uuid.uuid4().hex}"
 
     async def events():
         yield _sse("status", {"stage": "routing", "label": "Reading the question…"})
@@ -815,7 +814,8 @@ async def stream_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(tu
                 yield _sse("status", {"stage": "queued", "route": routing.route, "label": _stage_label(routing.route, None),
                                       "turn_id": turn["turn_id"], "thread_id": turn["thread_id"]})
                 label = _stage_label(routing.route, None)
-                async for event in _wait_for_job_turn(turn["turn_id"], turns, principal.user_id, routing.route, label):
+                async for event in _wait_for_job_turn(turn["turn_id"], turns, principal.user_id, routing.route, label,
+                                                      after_event_id=ev["event_id"] if ev else 0):
                     yield event
                 settled = await run_in_threadpool(turns.get, turn["turn_id"], principal.user_id)
                 if settled is not None and settled["status"] == "running":
@@ -836,21 +836,23 @@ async def stream_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(tu
                 work.cancel()  # the client left; no effect on a finished task
             turn = _new_turn(req, routing, skill, outcome)
             await run_in_threadpool(_store_answered, turns, turn, log_of_steps, req, context, principal, effective_settings)
+            tid_thread = turn.get("thread_id") or req.thread_id or ""
             await run_in_threadpool(
-                turn_events.safe_publish_event, turns.dsn, thread_id=turn.get("thread_id", pre_thread_id),
+                turn_events.safe_publish_event, turns.dsn, thread_id=tid_thread,
                 turn_id=turn["turn_id"], asked_by=principal.user_id, event_type="turn.created",
-                payload={"turn_id": turn["turn_id"], "thread_id": turn.get("thread_id", pre_thread_id), "route": routing.route},
+                payload={"turn_id": turn["turn_id"], "thread_id": tid_thread, "route": routing.route},
             )
         text = _extract_stream_text(turn)
         for i in range(0, len(text), 120):
             yield _sse("delta", {"text": text[i : i + 120]})
-        done_ev = await run_in_threadpool(
-            turn_events.safe_publish_event, turns.dsn, thread_id=turn.get("thread_id", pre_thread_id),
+        tid_thread = turn.get("thread_id") or req.thread_id or ""
+        await run_in_threadpool(
+            turn_events.safe_publish_event, turns.dsn, thread_id=tid_thread,
             turn_id=turn["turn_id"], asked_by=principal.user_id, event_type="turn.completed",
-            payload={"turn_id": turn["turn_id"], "thread_id": turn.get("thread_id", pre_thread_id),
+            payload={"turn_id": turn["turn_id"], "thread_id": tid_thread,
                      "status": turn.get("status"), "route": turn.get("route")},
         )
-        yield turn_events.format_sse("done", turn, event_id=done_ev["event_id"] if done_ev else None)
+        yield _sse("done", turn)
 
     return StreamingResponse(
         events(),
