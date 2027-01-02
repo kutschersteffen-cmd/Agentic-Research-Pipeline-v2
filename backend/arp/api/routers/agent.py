@@ -430,6 +430,8 @@ class AgentTurn(BaseModel):
     choice: NameChoice | None = None
     proposal: proposals.ChangeProposal | None = None  # an `act` turn: the change ARP prepared
     assignment: Assignment | None = None  # a finished `assignment` turn: what it was about and who decided on it
+    ui_blocks: list[dict[str, Any]] = []  # Tier 1-3 Generative UI blocks & inline Kinetic Action cards
+    tainted: bool = False  # True when untrusted document text entered the turn (upgrades 1-click writes to 2-click)
 
 
 class LazyLLM:
@@ -649,10 +651,91 @@ async def _route(req: AgentTurnRequest, skill: Skill | None, history: list[str],
     return routing, prompt
 
 
+def _effective_floor(req: AgentTurnRequest, skill: Skill | None) -> str:
+    return skill.effective_trust_floor(req.trust_floor) if skill is not None else req.trust_floor
+
+
+def _is_tainted(outcome: dict[str, Any]) -> bool:
+    caps = [r.get("capability") for r in (outcome.get("earlier_reads") or []) if isinstance(r, dict)]
+    if outcome.get("capability"):
+        caps.append(outcome["capability"])
+    return any(c in loop._UNTRUSTED_DOC_CAPS for c in caps)
+
+
+def _apply_taint_policy(blocks: list[dict[str, Any]], tainted: bool) -> list[dict[str, Any]]:
+    if not tainted:
+        return blocks
+    out: list[dict[str, Any]] = []
+    for block in blocks:
+        if block.get("kind") == "action_card" and isinstance(block.get("data"), dict):
+            data = dict(block["data"])
+            if data.get("risk_tier") == "low":
+                data["risk_tier"] = "medium"
+            warnings = list(data.get("warnings") or [])
+            warnings.append("Source turn read untrusted document text — inspect before confirming.")
+            data["warnings"] = warnings
+            out.append({**block, "data": data})
+        else:
+            out.append(block)
+    return out
+
+
+def _prepare_kinetic_action(args: dict[str, Any] | None, question: str, principal: Principal) -> dict[str, Any]:
+    from pydantic import ValidationError
+
+    from arp.platform.semantic import action_registry, registry
+    from arp.platform.semantic.actions import ActionConflictError, ActionForbiddenError, ActionNotFoundError
+
+    raw = args or {}
+    action_id = str(raw.get("action_id") or "")
+    payload = raw.get("payload") if isinstance(raw.get("payload"), dict) else {}
+    rationale = str(raw.get("rationale") or question)[:2000]
+    try:
+        preview = action_registry.preview_action(
+            registry.get("ActionStore"),
+            action_registry.ActionPreviewRequest(action_id=action_id, payload=payload),
+            principal,
+        )
+    except (ActionForbiddenError, ActionNotFoundError, ActionConflictError, ValidationError) as exc:
+        return failed(str(exc))
+    card = {
+        "block_id": f"act-{preview.preview_hash[:8]}",
+        "tier": 1,
+        "kind": "action_card",
+        "title": preview.title,
+        "position": "inline",
+        "data": {
+            "action_id": preview.action_id,
+            "domain": preview.domain,
+            "title": preview.title,
+            "summary": preview.summary,
+            "risk_tier": preview.risk_tier,
+            "payload": payload,
+            "rationale": rationale,
+            "preview_hash": preview.preview_hash,
+            "estimated_cost_usd": preview.estimated_cost_usd,
+            "changes": [c.model_dump(mode="json") for c in preview.changes],
+            "warnings": preview.warnings,
+        },
+    }
+    return {"status": "done", "narrative": preview.summary, "result": preview.model_dump(mode="json"), "ui_blocks": [card]}
+
+
 def _new_turn(req: AgentTurnRequest, routing: TurnRouting, skill: Skill | None, outcome: dict[str, Any]) -> dict:
+    from arp.agent import deliverables
+
     turn_id = str(uuid.uuid4())
     route = "read" if routing.route == "answer" else routing.route  # an answer before any read is a failed read turn
     fields = {"capability": routing.capability if route == "read" else None, **outcome}  # a loop outcome names its own
+    tainted = _is_tainted(fields)
+    raw_blocks = list(fields.get("ui_blocks") or [])
+    if not raw_blocks and fields.get("status") == "done" and fields.get("result") is not None:
+        raw_blocks = [
+            b.model_dump(mode="json")
+            for b in deliverables.build_ui_blocks({"question": req.question, "result": fields.get("result"), "narrative": fields.get("narrative")})
+        ]
+    fields["ui_blocks"] = _apply_taint_policy(raw_blocks, tainted)
+    fields["tainted"] = tainted
     return AgentTurn(
         turn_id=turn_id, thread_id=req.thread_id or turn_id, route=route, question=req.question,
         standalone_question=routing.standalone_question, reason=routing.reason, skill=skill.id if skill else None,
@@ -673,7 +756,8 @@ async def _queue_turn(req: AgentTurnRequest, routing: TurnRouting, skill: Skill 
             return turn
     turn = _new_turn(req, routing, skill, {"status": "running"})
     params = turn_run.job_params(routing.route, turn["turn_id"], routing.standalone_question, principal, settings,
-                                 max_turns=req.max_turns or 1, skill=skill, assignment=work and work.model_dump(), trust_floor=req.trust_floor)
+                                 max_turns=req.max_turns or 1, skill=skill, assignment=work and work.model_dump(),
+                                 trust_floor=_effective_floor(req, skill))
     await run_in_threadpool(turns.add, {**turn, "job": params} if work else turn, principal.user_id, context)
     try:
         await run_in_threadpool(enqueue, turns.dsn, "agent_turn", params)
@@ -728,7 +812,7 @@ async def _dispatch_inline(routing: TurnRouting, prompt: str, req: AgentTurnRequ
     """The routes that answer in the request: reads (the loop, which writes what it did into `steps`), the Research Desk and
     an edit, or a skill's refusal."""
     if routing.route in ("read", "answer"):
-        ask = loop.Ask(question=req.question, context=context, trust_floor=req.trust_floor, who=principal, settings=settings,
+        ask = loop.Ask(question=req.question, context=context, trust_floor=_effective_floor(req, skill), who=principal, settings=settings,
                        skill=skill, llm=LaterLLM(llm, settings), base_prompt=prompt, has_document=req.context.document is not None,
                        on_read=on_read, log=[] if steps is None else steps)
         return await loop.run(routing, ask)
@@ -736,6 +820,8 @@ async def _dispatch_inline(routing: TurnRouting, prompt: str, req: AgentTurnRequ
     if refusal:
         return failed(refusal)
     if routing.route == "act":
+        if routing.capability == "kinetic_action":
+            return await run_in_threadpool(_prepare_kinetic_action, routing.args, req.question, principal)
         if argus.is_calculation_change(routing.capability, context):
             return await argus.prepare_calculation_change(routing.capability, routing.args, req.question, context, principal, llm,
                                                           [*(earlier or []), req.question])
@@ -842,6 +928,12 @@ async def stream_agent_turn(req: AgentTurnRequest, turns: TurnStore = Depends(tu
                 turn_id=turn["turn_id"], asked_by=principal.user_id, event_type="turn.created",
                 payload={"turn_id": turn["turn_id"], "thread_id": tid_thread, "route": routing.route},
             )
+            for block in turn.get("ui_blocks") or []:
+                await run_in_threadpool(
+                    turn_events.safe_publish_event, turns.dsn, thread_id=tid_thread,
+                    turn_id=turn["turn_id"], asked_by=principal.user_id, event_type="ui.block",
+                    payload={"block": block},
+                )
         text = _extract_stream_text(turn)
         for i in range(0, len(text), 120):
             yield _sse("delta", {"text": text[i : i + 120]})

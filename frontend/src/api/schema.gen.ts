@@ -19037,10 +19037,22 @@ export interface components {
              * @default []
              */
             steps: components["schemas"]["TurnStep"][];
+            /**
+             * Tainted
+             * @default false
+             */
+            tainted: boolean;
             /** Thread Id */
             thread_id: string;
             /** Turn Id */
             turn_id: string;
+            /**
+             * Ui Blocks
+             * @default []
+             */
+            ui_blocks: {
+                [key: string]: unknown;
+            }[];
         };
         /** AgentTurnRequest */
         AgentTurnRequest: {
@@ -46005,6 +46017,13 @@ export interface components {
                     [key: string]: unknown;
                 }[];
             };
+            /**
+             * Scoped To Principal
+             * @default
+             */
+            scoped_to_principal: string;
+            /** Wall Id */
+            wall_id?: string | null;
             /** Workspace */
             workspace: string;
         };

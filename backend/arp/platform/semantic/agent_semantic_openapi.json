@@ -8498,6 +8498,22 @@
       },
       "type": "object",
       "title": "Items"
+     },
+     "scoped_to_principal": {
+      "type": "string",
+      "title": "Scoped To Principal",
+      "default": ""
+     },
+     "wall_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Wall Id"
      }
     },
     "type": "object",

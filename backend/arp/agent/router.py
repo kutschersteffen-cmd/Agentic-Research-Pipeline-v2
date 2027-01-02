@@ -193,6 +193,14 @@ Read capabilities, one per line as `<id>: <summary> <input JSON schema>`:
 """
 
 
+_EXTRA_READS: dict[str, tuple[str, type[BaseModel], Any]] = {}
+
+
+def register_extra_read(cap_id: str, summary: str, input_model: type[BaseModel], handler: Any) -> None:
+    """Register an additional read handler (e.g. Wave-1 workspaces) callable by the agent loop without altering the 37-item catalog."""
+    _EXTRA_READS[cap_id] = (summary, input_model, handler)
+
+
 def system_prompt(has_document: bool, skill: Skill | None = None, *, later: bool = False) -> str:
     """With a skill: only its routes and read capabilities, plus compact schemas for <3s routing latency. `later`: the
     system prompt of a step after the first, which may only read or answer."""
@@ -203,8 +211,17 @@ def system_prompt(has_document: bool, skill: Skill | None = None, *, later: bool
         routes = "Routes: " + ", ".join(r for r in ROUTE_ORDER if r in skill.routes)
     reads = [f"{c.id}: {c.summary} {json.dumps(_compact_schema(c.input_model.model_json_schema()), separators=(',', ':'))}"
              for c in catalog() if _is_read(c) and (limit is None or c.id in limit)]
+    for cap_id, (summary, model, _) in sorted(_EXTRA_READS.items()):
+        if limit is None or cap_id in limit:
+            reads.append(f"{cap_id}: {summary} {json.dumps(_compact_schema(model.model_json_schema()), separators=(',', ':'))}")
     prompt = (SYSTEM_LATER.format(capabilities="\n".join(reads)) if later
               else SYSTEM.format(routes=routes, capabilities="\n".join(reads)))
+    if not later and (skill is None or skill.advisory):
+        prompt += (
+            "\nFor Wave-1 Kinetic Actions (Theme Lab folder, Argus project, RFP library entry, Standard Report, Presentation, "
+            "or allowlisted worker job), choose route `act` with capability `kinetic_action` and args "
+            "{action_id, payload, rationale}. ARP previews the diff and never executes without user confirmation."
+        )
     return prompt if skill is None else prompt + skill.prompt_block()
 
 
@@ -276,9 +293,26 @@ def read_company_id(value: str) -> str:
     return str(found) if found else value
 
 
+def _run_extra_read(cap_id: str, args: dict[str, Any], who: Principal) -> dict:
+    _, model, handler = _EXTRA_READS[cap_id]
+    try:
+        req = model.model_validate(args)
+    except ValidationError as exc:
+        first = exc.errors()[0]
+        return wrong_call(f"{cap_id}: {'.'.join(str(p) for p in first['loc'])}: {first['msg']}")
+    try:
+        raw = handler(req, who)
+        out = raw.model_dump(mode="json") if isinstance(raw, BaseModel) else raw
+        return {"status": "done", "result": out, "args": args}
+    except READ_ERRORS as exc:
+        return failed(shown_ids(str(exc)))
+
+
 def run_read(routing: TurnRouting, context: dict, trust_floor: str, who: Principal) -> dict:
     """Runs the routed read as the caller: `{status, result, error}`. The turn's company, taxonomy and trust floor
     fill the arguments the model left out."""
+    if routing.capability in _EXTRA_READS:
+        return _run_extra_read(routing.capability, dict(routing.args or {}), who)
     cap = next((c for c in catalog() if c.id == routing.capability), None)
     if not _is_read(cap):
         return wrong_call(f"{routing.capability} is not a read capability")

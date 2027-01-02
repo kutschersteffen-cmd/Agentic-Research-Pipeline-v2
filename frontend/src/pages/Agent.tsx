@@ -36,7 +36,9 @@ import { changeRequest } from "../lib/rfp";
 import { useFocusAfter } from "../lib/useFocusAfter";
 import { useNarrow } from "../lib/useNarrow";
 import { isNewChat, type AskChatState } from "../lib/useAskChat";
-import { downloadBoardFile } from "../lib/turnExport";
+import { downloadBoardFile, downloadTurnFile, type TurnFileFormat } from "../lib/turnExport";
+import { ProvenanceBar, type ProvenanceSummary } from "../features/agent/ProvenanceBar";
+import { UiBlockRenderer, type UiBlock } from "../features/agent/UiBlockRenderer";
 import "../features/agent/agentPage.css";
 
 const POLL_MS = 3000;
@@ -100,6 +102,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
   const [opened, setOpened] = useState<Source | null>(null); // a source in the conversation's place
   const [audited, setAudited] = useState<string | null>(null); // the turn whose audit trail is in that place
   const [picked, setPicked] = useState<{ turn: string; i: number } | null>(null);
+  const [pinnedBlocks, setPinnedBlocks] = useState<UiBlock[]>([]);
   const [pageSel, setPageSel] = useState<PanelSelection | null>(null); // what a document page shows in the panel
   const suggested = useRef(""); // the text a button put in the chat box: it goes when the person leaves the thread without changing it
   const [question, setQuestion] = useState<number | null>(null); // the RFP question on screen
@@ -304,7 +307,17 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
   const turnCount = isChat ? chat.turns.length + (chat.asking !== null || chat.error ? 1 : 0) + (making !== null ? 1 : 0) : oldAsks.data?.length ?? 0;
   const scroll = useConversationScroll({ threadKey: `${address}:${opened?.key ?? audited ?? ""}`, turns: turnCount, follow });
   const cite = (turn: string, i: number) => { setPicked({ turn, i }); showPanel("sources"); };
-  const actions = { canAsk, onCite: cite, onNext: next, onRetry: (q: string) => void (isChat ? chat.retry(q) : (askNew(q), onSelect(null))) };
+  const pinBlock = (block: UiBlock) => {
+    setPinnedBlocks((prev) => (prev.some((b) => b.block_id === block.block_id) ? prev : [block, ...prev]));
+    showPanel("canvas");
+  };
+  const actions = {
+    canAsk,
+    onCite: cite,
+    onNext: next,
+    onPin: pinBlock,
+    onRetry: (q: string) => void (isChat ? chat.retry(q) : (askNew(q), onSelect(null))),
+  };
 
   const empty = isChat && turnCount === 0 && chatId === null;
   const title = opened ? opened.title : audited ? "Audit trail" : rfp !== null ? refine.project?.investor ?? "RFP answers" : document === "rfp" ? "RFP answers" : document === "reports" ? "Standard reports" : document === "agents" ? "Background agents" : document === "tasks" ? "Tasks" : document ? "Presentations"
@@ -370,7 +383,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
   const pickedExploration = useExploration(pickedTurn?.exploration_id ?? null).data ?? null;
   const live: Step[] = chat.streamReads.length > 0 || chat.streamStatus ? [
     ...stepsOf({ turn_id: "", thread_id: "", route: "read", status: "done", question: "", standalone_question: "", reason: "", capability: null, result: null, narrative: null,
-      narrative_unverified: [], error: null, exploration_id: null, plan_id: null, desk_chat_id: null, desk_turn_id: null, refine_turn_id: null, skill: null, choice: null, proposal: null, assignment: null, steps: [], earlier_reads: chat.streamReads }),
+      narrative_unverified: [], error: null, exploration_id: null, plan_id: null, desk_chat_id: null, desk_turn_id: null, refine_turn_id: null, skill: null, choice: null, proposal: null, assignment: null, steps: [], earlier_reads: chat.streamReads, ui_blocks: [], tainted: false }),
     { mark: "run", text: chat.streamStatus ?? "Write the answer" },
   ] : [{ mark: "run", text: "Read the question" }];
   const sources = presentId !== null ? presentSources(present) : shownExploration ? sourcesOf([], shownExploration) : pickedTurn && !(isChat && chat.asking !== null) ? sourcesOf(readsOf(pickedTurn), pickedExploration) : isChat ? sourcesOf(chat.streamReads) : [];
@@ -437,9 +450,27 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
   const selection = useMemo<PanelSelection>(() => {
     if (document && pageSel) return pageSel;
     const pane = (id: string, label: string) => ({ id, label, content: <PanelHost id={`agent-${id}`} className="ag-pane" /> });
-    return { title: "Steps and sources", tabs: {}, panes: ownStage || document ? [pane("steps", "Document")] : [pane("steps", "Steps"), pane("sources", "Sources")] };
+    return {
+      title: "Canvas, steps & sources",
+      tabs: {},
+      panes: ownStage || document
+        ? [pane("steps", "Document")]
+        : [pane("canvas", "Canvas"), pane("steps", "Steps"), pane("sources", "Sources")],
+    };
   }, [document, pageSel, ownStage]);
   useContextSelection(selection);
+
+  const canvasBlocks = useMemo(() => {
+    const activeTurnBlocks = ((pickedTurn as (typeof pickedTurn & { ui_blocks?: UiBlock[] }) | undefined)?.ui_blocks ?? []);
+    const seen = new Set<string>();
+    return [...pinnedBlocks, ...activeTurnBlocks].filter((b) => {
+      if (seen.has(b.block_id)) return false;
+      seen.add(b.block_id);
+      return true;
+    });
+  }, [pinnedBlocks, pickedTurn]);
+  const canvasProv = ((pickedTurn?.result as { provenance?: ProvenanceSummary } | undefined)?.provenance) ?? null;
+  const deliverableFormats: TurnFileFormat[] = ["md", "html", "csv", "json", "xlsx", "pptx", "docx", "pdf"];
 
   const boxError = refine.doc ? refine.error : presentId !== null ? present.error : null;
   return (
@@ -447,7 +478,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
       <ScreenHead title={title} aside={(phone && onList) || !panelShown ? (
         <>
           {phone && onList && <button type="button" className="secondary" onClick={onList}>Chats and search</button>}
-          {!panelShown && <button type="button" className="secondary" data-opens-panel="" onClick={() => showPanel()}>Steps and sources</button>}
+          {!panelShown && <button type="button" className="secondary" data-opens-panel="" onClick={() => showPanel()}>Canvas &amp; steps</button>}
         </>
       ) : undefined} />
       <section className={`ag-conv${rfp !== null ? " ag-doc" : ""}${scroll.edge.less ? " less" : ""}${scroll.edge.more ? " more" : ""}`} ref={scroll.scroller} onScroll={scroll.onScroll} tabIndex={0} aria-label="Conversation">
@@ -467,6 +498,55 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
             options={!fixed && mode === "Present" && !readOnly ? <PresentOptions draft={draft} onChange={setDraft} disabled={sending} /> : undefined} />
         )}
       </div>
+      <PanelPortal id="agent-canvas">
+        <ErrorBoundary resetKey={address}>
+          <ProvenanceBar provenance={canvasProv} />
+          {pickedTurn && (
+            <div className="ag-next ag-board-actions" role="group" aria-label="Export deliverable">
+              {deliverableFormats.map((fmt) => (
+                <button
+                  key={fmt}
+                  type="button"
+                  className="secondary ag-btn"
+                  onClick={() => void act(() => downloadTurnFile(pickedTurn, fmt), `Could not export ${fmt.toUpperCase()}`)}
+                >
+                  {fmt.toUpperCase()}
+                </button>
+              ))}
+            </div>
+          )}
+          {canvasBlocks.length > 0 ? (
+            <UiBlockRenderer blocks={canvasBlocks} onAsk={canAsk ? (q) => prefill(q) : undefined} />
+          ) : (
+            <p className="ag-lead">Pin a table, scenario lens, action card, or mini-app from the conversation to inspect and export it here.</p>
+          )}
+          {isChat && lastTurn?.thread_id && (
+            <Fold title="Canvas board">
+              {() => (
+                <>
+                  <div className="ag-next ag-board-actions">
+                    <button
+                      type="button"
+                      className="secondary ag-btn"
+                      onClick={() => void act(() => downloadBoardFile("chat", lastTurn.thread_id, "md"), "Could not export board as Markdown")}
+                    >
+                      Export Markdown
+                    </button>
+                    <button
+                      type="button"
+                      className="secondary ag-btn"
+                      onClick={() => void act(() => downloadBoardFile("chat", lastTurn.thread_id, "html"), "Could not export board as HTML")}
+                    >
+                      Export HTML
+                    </button>
+                  </div>
+                  <AgentBoard key={lastTurn.thread_id} kind="chat" planId={lastTurn.thread_id} planStatus={lastTurn.status} idPrefix="agent-canvas-board" />
+                </>
+              )}
+            </Fold>
+          )}
+        </ErrorBoundary>
+      </PanelPortal>
       <PanelPortal id="agent-steps"><ErrorBoundary resetKey={address}>{steps}</ErrorBoundary></PanelPortal>
       <PanelPortal id="agent-sources">
         <SourceList sources={sources} picked={picked?.i ?? 0} onPick={(i) => setPicked({ turn: pickedTurn?.turn_id ?? "", i })}

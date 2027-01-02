@@ -30,6 +30,7 @@ type Actions = {
   onCite: (turnId: string, i: number) => void;
   onNext: (n: NextStep) => void;
   onRetry: (question: string) => void;
+  onPin?: (block: UiBlock) => void;
 };
 /** `onTurn` puts a turn that changed in the place of the one shown. */
 type TurnActions = Actions & { onTurn: (turn: AgentTurn) => void };
@@ -177,7 +178,7 @@ function CalculationTurn({ turn, ...actions }: { turn: AgentTurn } & Actions) {
   return <Calculation exploration={{ ...data, narrative: turn.narrative ?? data.narrative }} turn={turn} {...actions} />;
 }
 
-function ReadAnswer({ turn: t, canAsk, onCite, onNext, onRetry }: { turn: AgentTurn } & Actions) {
+function ReadAnswer({ turn: t, canAsk, onCite, onNext, onRetry, onPin }: { turn: AgentTurn } & Actions) {
   const reads = readsOf(t);
   const narrative = t.narrative?.trim() || null;
   const figures = figuresOf(reads);
@@ -190,13 +191,15 @@ function ReadAnswer({ turn: t, canAsk, onCite, onNext, onRetry }: { turn: AgentT
   const left = !unverified.some((n) => narrative?.replace(/,/g, "").includes(String(n))); // answers stored before 28 December 2026 still hold them
   const lastProv = (reads[reads.length - 1]?.result as { provenance?: ProvenanceSummary } | undefined)?.provenance;
   const uiBlocks = (t as AgentTurn & { ui_blocks?: UiBlock[] }).ui_blocks ?? [];
+  const tainted = Boolean((t as AgentTurn & { tainted?: boolean }).tainted);
   return (
     <>
       <Written text={narrative} report={report} sources={sourcesOf(reads).length} onCite={(i) => onCite(t.turn_id, i)} />
       <CheckFigures numbers={unverified} left={left} />
       <DisclosureNote turn={t} />
+      {tainted && <p className="ag-action-warn" role="status">! External document text read in this turn; write actions require 2-click inspection.</p>}
       <ProvenanceBar provenance={lastProv} />
-      {uiBlocks.length > 0 && <UiBlockRenderer blocks={uiBlocks} onAsk={canAsk ? onRetry : undefined} />}
+      {uiBlocks.length > 0 && <UiBlockRenderer blocks={uiBlocks} onAsk={canAsk ? onRetry : undefined} onPin={onPin} />}
       {reads.map((r, i) => {
         const figure = figures[i];
         const formulas = unsaidFormulas(r.result, narrative ?? "").map((f) => <p key={f} className="ag-fig-note">{f}</p>);
@@ -378,4 +381,5 @@ export const turnOfExploration = (e: Exploration): AgentTurn => ({
   turn_id: e.id, thread_id: "", route: "code", question: e.question, standalone_question: e.question, reason: "", status: "done", capability: null,
   result: e.result, narrative: e.narrative, narrative_unverified: e.narrative_unverified, error: e.error, exploration_id: e.id, plan_id: null,
   desk_chat_id: null, desk_turn_id: null, refine_turn_id: null, skill: null, earlier_reads: [], steps: [], choice: null, proposal: null, assignment: null,
+  ui_blocks: [], tainted: false,
 });

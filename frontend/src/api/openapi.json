@@ -2296,6 +2296,11 @@
       "title": "Steps",
       "type": "array"
      },
+     "tainted": {
+      "default": false,
+      "title": "Tainted",
+      "type": "boolean"
+     },
      "thread_id": {
       "title": "Thread Id",
       "type": "string"
@@ -2303,6 +2308,15 @@
      "turn_id": {
       "title": "Turn Id",
       "type": "string"
+     },
+     "ui_blocks": {
+      "default": [],
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "title": "Ui Blocks",
+      "type": "array"
      }
     },
     "required": [
@@ -81660,6 +81674,22 @@
       },
       "title": "Items",
       "type": "object"
+     },
+     "scoped_to_principal": {
+      "default": "",
+      "title": "Scoped To Principal",
+      "type": "string"
+     },
+     "wall_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Wall Id"
      },
      "workspace": {
       "title": "Workspace",

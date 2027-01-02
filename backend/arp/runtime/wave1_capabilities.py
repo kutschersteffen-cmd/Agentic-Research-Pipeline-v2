@@ -68,6 +68,8 @@ class WorkspaceReadResult(BaseModel):
     workspace: str
     counts: dict[str, int]
     items: dict[str, list[dict[str, Any]]]
+    scoped_to_principal: str = ""
+    wall_id: str | None = None
 
 
 class JobManifest(BaseModel):
@@ -94,7 +96,7 @@ def _matches(q: str | None, *parts: Any) -> bool:
     return any(needle in str(p or "").lower() for p in parts)
 
 
-def _read_theme_lab(dsn: str, q: str | None, limit: int) -> WorkspaceReadResult:
+def _read_theme_lab(dsn: str, q: str | None, limit: int, principal: Principal) -> WorkspaceReadResult:
     from arp.storage.taxonomy_store import TaxonomyStore
 
     taxonomies: list[dict[str, Any]] = []
@@ -106,7 +108,8 @@ def _read_theme_lab(dsn: str, q: str | None, limit: int) -> WorkspaceReadResult:
     folders = [
         {"folder_id": f.folder_id, "title": f.title, "created_by": f.created_by, "version": f.version}
         for f in ResearchFolderStore(dsn).all()
-        if _matches(q, f.folder_id, f.title, f.created_by)
+        if (principal.wall_id is None or f.created_by == principal.user_id)
+        and _matches(q, f.folder_id, f.title, f.created_by)
     ]
     theme_builders = [
         {"id": k, "name": doc.get("name", k), "status": doc.get("status")}
@@ -118,10 +121,13 @@ def _read_theme_lab(dsn: str, q: str | None, limit: int) -> WorkspaceReadResult:
         "research_folders": folders[:limit],
         "theme_builders": theme_builders[:limit],
     }
-    return WorkspaceReadResult(workspace="theme_lab", counts={k: len(v) for k, v in items.items()}, items=items)
+    return WorkspaceReadResult(
+        workspace="theme_lab", counts={k: len(v) for k, v in items.items()}, items=items,
+        scoped_to_principal=principal.user_id, wall_id=principal.wall_id,
+    )
 
 
-def _read_argus(dsn: str, q: str | None, limit: int) -> WorkspaceReadResult:
+def _read_argus(dsn: str, q: str | None, limit: int, principal: Principal) -> WorkspaceReadResult:
     projects = [
         {"project_id": p.project_id, "name": p.name, "created_by": getattr(p, "created_by", None)}
         for p in argus_projects.list_projects()
@@ -146,10 +152,13 @@ def _read_argus(dsn: str, q: str | None, limit: int) -> WorkspaceReadResult:
         "schema_drafts": schema_drafts[:limit],
         "recent_runs": recent_runs[:limit],
     }
-    return WorkspaceReadResult(workspace="argus", counts={k: len(v) for k, v in items.items()}, items=items)
+    return WorkspaceReadResult(
+        workspace="argus", counts={k: len(v) for k, v in items.items()}, items=items,
+        scoped_to_principal=principal.user_id, wall_id=principal.wall_id,
+    )
 
 
-def _read_rfp(dsn: str, q: str | None, limit: int) -> WorkspaceReadResult:
+def _read_rfp(dsn: str, q: str | None, limit: int, principal: Principal) -> WorkspaceReadResult:
     with Session(get_engine(dsn)) as s:
         proj_rows = s.scalars(select(RfpProject).order_by(desc(RfpProject.id)).limit(limit * 2)).all()
         lib_rows = s.scalars(select(RfpLibraryEntry).order_by(desc(RfpLibraryEntry.id)).limit(limit * 2)).all()
@@ -167,10 +176,13 @@ def _read_rfp(dsn: str, q: str | None, limit: int) -> WorkspaceReadResult:
         for r in ref_rows if _matches(q, r.title, r.filename)
     ]
     items = {"projects": projects[:limit], "library_entries": library[:limit], "reference_documents": refs[:limit]}
-    return WorkspaceReadResult(workspace="rfp", counts={k: len(v) for k, v in items.items()}, items=items)
+    return WorkspaceReadResult(
+        workspace="rfp", counts={k: len(v) for k, v in items.items()}, items=items,
+        scoped_to_principal=principal.user_id, wall_id=principal.wall_id,
+    )
 
 
-def _read_reports(dsn: str, q: str | None, limit: int) -> WorkspaceReadResult:
+def _read_reports(dsn: str, q: str | None, limit: int, principal: Principal) -> WorkspaceReadResult:
     settings = get_settings()
     store = ReportingStore(settings.reports_dir, settings.report_templates_dir, settings.report_images_dir)
     presentations = [
@@ -184,7 +196,10 @@ def _read_reports(dsn: str, q: str | None, limit: int) -> WorkspaceReadResult:
         if _matches(q, st.template_id, st.source_filename)
     ]
     items = {"presentations": presentations[:limit], "template_styles": styles[:limit]}
-    return WorkspaceReadResult(workspace="reports", counts={k: len(v) for k, v in items.items()}, items=items)
+    return WorkspaceReadResult(
+        workspace="reports", counts={k: len(v) for k, v in items.items()}, items=items,
+        scoped_to_principal=principal.user_id, wall_id=principal.wall_id,
+    )
 
 
 _WORKSPACE_READERS = {
@@ -195,10 +210,10 @@ _WORKSPACE_READERS = {
 }
 
 
-def query_workspace(req: WorkspaceReadRequest, _principal: Principal) -> WorkspaceReadResult:
-    """Unified read surface across Wave-1 workspaces using real domain stores."""
+def query_workspace(req: WorkspaceReadRequest, principal: Principal) -> WorkspaceReadResult:
+    """Unified read surface across Wave-1 workspaces using real domain stores, scoped to the caller's principal."""
     dsn = require_dsn(get_settings())
-    return _WORKSPACE_READERS[req.workspace](dsn, req.query, req.limit)
+    return _WORKSPACE_READERS[req.workspace](dsn, req.query, req.limit, principal)
 
 
 _DOMAIN_PREFIXES: tuple[tuple[tuple[str, ...], str], ...] = (

@@ -96,9 +96,28 @@ def wire() -> None:
         register_capabilities(*PLATFORM_CAPABILITIES, *argus.CALCULATION_CAPABILITIES)
         set_skills(load_skills())
         _capabilities_registered = True
+    from arp.agent.router import register_extra_read
     from arp.config import get_settings
     from arp.platform import telemetry
-    from arp.runtime.wave1_capabilities import register_wave1_actions
+    from arp.runtime.wave1_capabilities import (
+        DiscoverRequest,
+        WorkspaceReadRequest,
+        discover_capabilities,
+        query_workspace,
+        register_wave1_actions,
+    )
 
     telemetry.configure_otlp(get_settings().otlp_endpoint)
     register_wave1_actions()
+    register_extra_read(
+        "query_workspace",
+        "Read real Wave-1 workspaces (theme_lab, argus, rfp, reports)",
+        WorkspaceReadRequest,
+        query_workspace,
+    )
+    register_extra_read(
+        "discover_capabilities",
+        "Discover ARP capabilities, Wave-1 workspaces, and Kinetic Actions",
+        DiscoverRequest,
+        lambda req, _who: discover_capabilities(req),
+    )
