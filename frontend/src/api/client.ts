@@ -188,7 +188,7 @@ export async function openFile(url: string, fallbackName: string): Promise<void>
 
 const rfpQuestion = (projectId: number, qid: number, action = "") => `/api/rfp/projects/${projectId}/questions/${qid}${action}`;
 const jsonBody = (method: string, body: unknown): RequestInit => ({ method, body: JSON.stringify(body) });
-export type BoardKind = "plan" | "exploration";
+export type BoardKind = "plan" | "exploration" | "chat";
 const board = (id: string, rest = "", kind: BoardKind = "plan") => `/api/agent/boards/${kind}/${encodeURIComponent(id)}${rest}`;
 const boardBlock = (id: string, blockId: string, rest = "", kind: BoardKind = "plan") =>
   board(id, `/blocks/${encodeURIComponent(blockId)}${rest}`, kind);

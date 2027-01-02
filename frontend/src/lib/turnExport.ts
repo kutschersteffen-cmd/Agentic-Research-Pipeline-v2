@@ -312,14 +312,27 @@ async function saveTurnFile(url: string, name: string, turn: TurnFile, records?:
   saveBlob(blob, name);
 }
 
-export type TurnFileFormat = "docx" | "pptx" | "xlsx" | "pdf";
+export type TurnFileFormat = "docx" | "pptx" | "xlsx" | "pdf" | "md" | "html" | "csv" | "json";
+const LEGACY_EXPORT_FORMATS = new Set<TurnFileFormat>(["docx", "pptx", "xlsx", "pdf"]);
+const exportPathFor = (fmt: TurnFileFormat) =>
+  LEGACY_EXPORT_FORMATS.has(fmt) ? `/api/agent/turns/export/${fmt}` : `/api/agent/turns/deliverable/${fmt}`;
 
-/** Download the answer as Word, PowerPoint, Excel or PDF from the backend (spec answer-export). */
+/** Download the answer in any supported deliverable format from the backend (spec answer-export + agent-os). */
 export const downloadTurnFile = (turn: TurnFile, fmt: TurnFileFormat, records?: unknown[]) =>
-  saveTurnFile(`/api/agent/turns/export/${fmt}`, `arp-${fmt === "docx" ? "brief" : "answer"}-${turn.turn_id.slice(0, 8)}.${fmt}`, turn, records);
+  saveTurnFile(exportPathFor(fmt), `arp-${fmt === "docx" ? "brief" : "answer"}-${turn.turn_id.slice(0, 8)}.${fmt}`, turn, records);
 
 /** Download any table through the answer export: `question` is its title, each row a record with the same keys. */
 export async function downloadRows(question: string, rows: Row[], name: string, fmt: TurnFileFormat): Promise<void> {
-  const { blob } = await fetchFile(`${API_BASE}/api/agent/turns/export/${fmt}`, { question, route: "read", result: rows });
+  const { blob } = await fetchFile(`${API_BASE}${exportPathFor(fmt)}`, { question, route: "read", result: rows });
   saveBlob(blob, `${name}.${fmt}`);
+}
+
+/** Export an entire Agent Board (plan, exploration, or chat) to MD, HTML, JSON, DOCX, XLSX, PPTX, or PDF. */
+export async function downloadBoardFile(
+  kind: "plan" | "exploration" | "chat",
+  threadId: string,
+  fmt: Exclude<TurnFileFormat, "csv">,
+): Promise<void> {
+  const { blob } = await fetchFile(`${API_BASE}/api/agent/boards/${kind}/${encodeURIComponent(threadId)}/export/${fmt}`, {});
+  saveBlob(blob, `arp-board-${threadId.slice(0, 8)}.${fmt}`);
 }

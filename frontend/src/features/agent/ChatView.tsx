@@ -18,9 +18,11 @@ import { Icon } from "../../components/Icon";
 import { AnswerVotes, LiveCompanies } from "../stewardiq";
 import { StepsLine } from "./StepsLine";
 import { LiveNames, valuesIn, type ShowNamesOf } from "../../lib/liveNames";
+import { ProvenanceBar, type ProvenanceSummary } from "./ProvenanceBar";
+import { UiBlockRenderer, type UiBlock } from "./UiBlockRenderer";
 
 /** Where an answer can go next: a presentation or a research plan about the same question. */
-export type NextStep = { mode: "Present" | "Plan"; question: string; explorationId?: string };
+export type NextStep = { mode: "Present" | "Plan"; question: string; explorationId?: string; turnId?: string };
 
 type Actions = {
   canAsk: boolean;
@@ -38,11 +40,11 @@ export const useExploration = (id: string | null) =>
 
 export const Question = ({ text }: { text: string }) => <p className="ag-q">{cleanQuestion(text).text}</p>;
 
-function NextRow({ question, explorationId, onNext, children }: { question: string; explorationId?: string; onNext: Actions["onNext"]; children?: ReactNode }) {
+function NextRow({ question, explorationId, turnId, onNext, children }: { question: string; explorationId?: string; turnId?: string; onNext: Actions["onNext"]; children?: ReactNode }) {
   return (
     <div className="ag-next">
-      <button type="button" className="secondary ag-btn" onClick={() => onNext({ mode: "Present", question, explorationId })}><Icon name="Analytics" />Make a presentation</button>
-      <button type="button" className="secondary ag-btn" onClick={() => onNext({ mode: "Plan", question, explorationId })}>Turn into a research plan</button>
+      <button type="button" className="secondary ag-btn" onClick={() => onNext({ mode: "Present", question, explorationId, turnId })}><Icon name="Analytics" />Make a presentation</button>
+      <button type="button" className="secondary ag-btn" onClick={() => onNext({ mode: "Plan", question, explorationId, turnId })}>Turn into a research plan</button>
       {children}
     </div>
   );
@@ -186,11 +188,15 @@ function ReadAnswer({ turn: t, canAsk, onCite, onNext, onRetry }: { turn: AgentT
   const unsaid = (names: string[] = []) => names.filter((n) => !narrative?.includes(n));
   const unverified = t.narrative_unverified ?? [];
   const left = !unverified.some((n) => narrative?.replace(/,/g, "").includes(String(n))); // answers stored before 28 December 2026 still hold them
+  const lastProv = (reads[reads.length - 1]?.result as { provenance?: ProvenanceSummary } | undefined)?.provenance;
+  const uiBlocks = (t as AgentTurn & { ui_blocks?: UiBlock[] }).ui_blocks ?? [];
   return (
     <>
       <Written text={narrative} report={report} sources={sourcesOf(reads).length} onCite={(i) => onCite(t.turn_id, i)} />
       <CheckFigures numbers={unverified} left={left} />
       <DisclosureNote turn={t} />
+      <ProvenanceBar provenance={lastProv} />
+      {uiBlocks.length > 0 && <UiBlockRenderer blocks={uiBlocks} onAsk={canAsk ? onRetry : undefined} />}
       {reads.map((r, i) => {
         const figure = figures[i];
         const formulas = unsaidFormulas(r.result, narrative ?? "").map((f) => <p key={f} className="ag-fig-note">{f}</p>);
@@ -209,7 +215,7 @@ function ReadAnswer({ turn: t, canAsk, onCite, onNext, onRetry }: { turn: AgentT
       })}
       {!!report?.companies?.length && <Suspense fallback={<p className="ag-lead loading" role="status">Loading votes…</p>}><AnswerVotes companies={report.companies} /></Suspense>}
       {t.choice && <Choose question={t.question} choice={t.choice} onPick={canAsk ? onRetry : undefined} />}
-      {canAsk ? <NextRow question={cleanQuestion(t.question).text} onNext={onNext}>{exportAt === null && <ExportMenu turn={t} />}</NextRow>
+      {canAsk ? <NextRow question={cleanQuestion(t.question).text} turnId={t.turn_id} onNext={onNext}>{exportAt === null && <ExportMenu turn={t} />}</NextRow>
         : exportAt === null && <div className="ag-next"><ExportMenu turn={t} /></div>}
     </>
   );

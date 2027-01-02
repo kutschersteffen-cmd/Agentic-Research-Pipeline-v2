@@ -134,6 +134,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/agent/boards/{thread_kind}/{thread_id}/export/{fmt}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Export Board
+         * @description Export all blocks of an Agent Board (`plan`, `exploration`, or `chat`) as MD, HTML, JSON, DOCX, XLSX, PPTX, or PDF.
+         */
+        post: operations["export_board_api_agent_boards__thread_kind___thread_id__export__fmt__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/agent/explorations": {
         parameters: {
             query?: never;
@@ -404,6 +424,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/agent/turns/deliverable/{fmt}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Export Turn Deliverable
+         * @description Universal 8-format deliverable export (docx, xlsx, pptx, pdf, md, html, csv, json) with disclosure guard.
+         */
+        post: operations["export_turn_deliverable_api_agent_turns_deliverable__fmt__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/agent/turns/export/{fmt}": {
         parameters: {
             query?: never;
@@ -415,7 +455,7 @@ export interface paths {
         put?: never;
         /**
          * Export Turn
-         * @description The answer as one file; the disclosure guard answers 422 as for the Word export.
+         * @description The answer as Word, PowerPoint, Excel, or PDF; the disclosure guard answers 422 as for the Word export.
          */
         post: operations["export_turn_api_agent_turns_export__fmt__post"];
         delete?: never;
@@ -18526,7 +18566,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "ask" | "exploration" | "plan";
+            kind: "ask" | "exploration" | "plan" | "turn" | "thread" | "board";
         };
         /**
          * ChangeProposal
@@ -22337,7 +22377,7 @@ export interface components {
              * Source Kind
              * @enum {string}
              */
-            source_kind: "brief" | "ask" | "exploration" | "plan";
+            source_kind: "brief" | "ask" | "exploration" | "plan" | "turn" | "thread" | "board";
             /** Status */
             status: string;
             /** Title */
@@ -52363,6 +52403,39 @@ export interface operations {
             };
         };
     };
+    export_board_api_agent_boards__thread_kind___thread_id__export__fmt__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_kind: string;
+                thread_id: string;
+                fmt: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_explorations_api_agent_explorations_get: {
         parameters: {
             query?: never;
@@ -52772,6 +52845,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgentTurn"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_turn_deliverable_api_agent_turns_deliverable__fmt__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fmt: "docx" | "xlsx" | "pptx" | "pdf" | "md" | "html" | "csv" | "json";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TurnExportRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

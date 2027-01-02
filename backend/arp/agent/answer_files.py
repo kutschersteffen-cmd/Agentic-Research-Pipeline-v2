@@ -319,12 +319,16 @@ def render_turn_pptx(payload: dict[str, Any]) -> bytes:
 
 # --- any format ------------------------------------------------------------------------------------------------
 
-FileFormat = Literal["docx", "xlsx", "pptx", "pdf"]
+FileFormat = Literal["docx", "xlsx", "pptx", "pdf", "md", "html", "csv", "json"]
 MEDIA: dict[str, str] = {
     "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     "pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
     "pdf": "application/pdf",
+    "md": "text/markdown; charset=utf-8",
+    "html": "text/html; charset=utf-8",
+    "csv": "text/csv; charset=utf-8",
+    "json": "application/json; charset=utf-8",
 }
 
 
@@ -333,6 +337,16 @@ def render_answer(fmt: FileFormat, payload: dict[str, Any], *, allow_blocked: bo
     `DisclosureBlockedError` before any file is built."""
     scan = checked_scan(payload, allow_blocked=allow_blocked)
     payload = with_analysis_tables(payload, passages=fmt == "xlsx") if payload.get("assignment") else in_question_language(with_earlier_reads(payload))
+    if fmt in ("md", "html", "csv", "json"):
+        from arp.agent import deliverables
+
+        if fmt == "md":
+            return deliverables.render_turn_md(payload)
+        if fmt == "html":
+            return deliverables.render_turn_html(payload, scan)
+        if fmt == "csv":
+            return deliverables.render_turn_csv(payload)
+        return deliverables.render_turn_json(payload)
     if fmt == "docx":
         from arp.agent.export_docx import render_turn_docx
 

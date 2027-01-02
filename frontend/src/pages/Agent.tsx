@@ -36,6 +36,7 @@ import { changeRequest } from "../lib/rfp";
 import { useFocusAfter } from "../lib/useFocusAfter";
 import { useNarrow } from "../lib/useNarrow";
 import { isNewChat, type AskChatState } from "../lib/useAskChat";
+import { downloadBoardFile } from "../lib/turnExport";
 import "../features/agent/agentPage.css";
 
 const POLL_MS = 3000;
@@ -50,7 +51,7 @@ const EXAMPLES: { text: string; result: string; mode: Mode }[] = [
 ];
 
 /** Where a plan or a presentation comes from, when it was started under a result: the API keeps the link. */
-type Seed = { kind: "exploration" | "plan"; id: string };
+type Seed = { kind: "exploration" | "plan" | "turn"; id: string };
 
 /** Agent ARP: the conversation with its chat box at a fixed place. The chats and documents are the left pane (`AgentList`), the steps and
  * sources the right panel. `chat` is the app's one chat: the Ask ARP panel of the other pages shows the same one. */
@@ -289,7 +290,11 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
     if (!window.matchMedia(PANEL_DOCKED).matches) hidePanel();
     input.current?.focus();
   }
-  const next = (n: NextStep) => prefill(n.mode === "Present" ? `Slides on: ${n.question}` : n.question, n.mode, n.explorationId ? { kind: "exploration", id: n.explorationId } : null);
+  const next = (n: NextStep) => prefill(
+    n.mode === "Present" ? `Slides on: ${n.question}` : n.question,
+    n.mode,
+    n.explorationId ? { kind: "exploration", id: n.explorationId } : n.mode === "Present" && n.turnId ? { kind: "turn", id: n.turnId } : null,
+  );
 
   // ---- The conversation
   const shownPlan = planId !== null ? plan.data ?? null : null;
@@ -397,6 +402,31 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
                 <p>{lastTurn.reason}</p>
                 {lastTurn.standalone_question !== lastTurn.question && <p>Read as: {lastTurn.standalone_question}</p>}
                 {lastTurn.skill && <p>Skill: {lastTurn.skill}</p>}
+              </>
+            )}
+          </Fold>
+        )}
+        {isChat && lastTurn?.thread_id && (
+          <Fold title="Board">
+            {() => (
+              <>
+                <div className="ag-next ag-board-actions">
+                  <button
+                    type="button"
+                    className="secondary ag-btn"
+                    onClick={() => void act(() => downloadBoardFile("chat", lastTurn.thread_id, "md"), "Could not export board as Markdown")}
+                  >
+                    Export Markdown
+                  </button>
+                  <button
+                    type="button"
+                    className="secondary ag-btn"
+                    onClick={() => void act(() => downloadBoardFile("chat", lastTurn.thread_id, "html"), "Could not export board as HTML")}
+                  >
+                    Export HTML
+                  </button>
+                </div>
+                <AgentBoard key={lastTurn.thread_id} kind="chat" planId={lastTurn.thread_id} planStatus={lastTurn.status} idPrefix="agent-chat-board" />
               </>
             )}
           </Fold>
