@@ -104,7 +104,7 @@ def _read_theme_lab(dsn: str, q: str | None, limit: int) -> WorkspaceReadResult:
             taxonomies.append({"id": tid, "name": t.name, "description": getattr(t, "description", "")})
 
     folders = [
-        {"folder_id": f.folder_id, "title": f.title, "created_by": f.created_by, "version": f.version}
+        {"folder_id": f.folder_id, "title": f.title, "created_by": f.created_by, "created_at": f.created_at.isoformat(), "steps_completed": len(f.steps)}
         for f in ResearchFolderStore(dsn).all()
         if _matches(q, f.folder_id, f.title, f.created_by)
     ]
