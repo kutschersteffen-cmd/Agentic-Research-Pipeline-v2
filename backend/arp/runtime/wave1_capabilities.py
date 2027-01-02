@@ -106,7 +106,13 @@ def _read_theme_lab(dsn: str, q: str | None, limit: int, principal: Principal) -
             taxonomies.append({"id": tid, "name": t.name, "description": getattr(t, "description", "")})
 
     folders = [
-        {"folder_id": f.folder_id, "title": f.title, "created_by": f.created_by, "version": f.version}
+        {
+            "folder_id": f.folder_id,
+            "title": f.title,
+            "created_by": f.created_by,
+            "created_at": f.created_at.isoformat(),
+            "steps_completed": len(f.steps),
+        }
         for f in ResearchFolderStore(dsn).all()
         if (principal.wall_id is None or f.created_by == principal.user_id)
         and _matches(q, f.folder_id, f.title, f.created_by)
