@@ -145,8 +145,11 @@ def _step_system(ask: Ask, reads: list[dict[str, Any]]) -> str:
     if votes and isinstance(votes[-1]["result"], dict):
         system += "\n\n" + vote_summary.rules(ask.question, votes[-1]["result"])
     explicit = output_formats.parse_explicit_format(ask.question)
-    if explicit is not None and not (votes and explicit.id == "voting_executive_summary"):
-        system += "\n\n" + output_formats.prompt_rules(explicit, vote_summary.language(ask.question))
+    active_spec = explicit or output_formats.infer_format(
+        ask.question, ask.context, reads[-1]["capability"] if reads else None
+    )
+    if not (votes and active_spec.id == "voting_executive_summary"):
+        system += "\n\n" + output_formats.prompt_rules(active_spec, vote_summary.language(ask.question))
     return system
 
 

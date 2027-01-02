@@ -5,11 +5,13 @@ import { api } from "../api/client";
 import { AgentBoard } from "../components/AgentBoard";
 import { AskCard } from "../components/AskCards";
 import { ErrorBoundary } from "../components/ErrorBoundary";
+import { Icon } from "../components/Icon";
 import { MiniAppFrame } from "../components/MiniAppFrame";
 import { PanelHost, PanelPortal } from "../components/PanelHost";
 import { EMPTY_DRAFT, PresentOptions, usePresent, type PresentDraft } from "../components/PresentThread";
 import { RefineStage, RefineStream, useRefine } from "../components/RefineThread";
 import { ScreenHead } from "../components/ScreenHead";
+import { Menu, MenuItem } from "../components/ui/Menu";
 import { readsOf, cleanQuestion, explorationSteps, sourcesOf, stepsOf, type Source, type Step } from "../features/agent/answer";
 import { Calculation, ChatView, Question, turnOfExploration, useExploration, type NextStep } from "../features/agent/ChatView";
 import { Composer } from "../features/agent/Composer";
@@ -463,17 +465,23 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
   }, [document, pageSel, ownStage]);
   useContextSelection(selection);
 
-  const canvasBlocks = useMemo(() => {
-    const activeTurnBlocks = ((pickedTurn as (typeof pickedTurn & { ui_blocks?: UiBlock[] }) | undefined)?.ui_blocks ?? []);
-    const seen = new Set<string>();
-    return [...pinnedBlocks, ...activeTurnBlocks].filter((b) => {
-      if (seen.has(b.block_id)) return false;
-      seen.add(b.block_id);
-      return true;
-    });
-  }, [pinnedBlocks, pickedTurn]);
+  const activeTurnBlocks = useMemo(
+    () => ((pickedTurn as (typeof pickedTurn & { ui_blocks?: UiBlock[] }) | undefined)?.ui_blocks ?? []),
+    [pickedTurn],
+  );
+  const canvasBlocks = pinnedBlocks;
+  const exportBlocks = pinnedBlocks.length > 0 ? pinnedBlocks : activeTurnBlocks;
   const canvasProv = ((pickedTurn?.result as { provenance?: ProvenanceSummary } | undefined)?.provenance) ?? null;
-  const deliverableFormats: TurnFileFormat[] = ["md", "html", "csv", "json", "xlsx", "pptx", "docx", "pdf"];
+  const deliverableFormats: { fmt: TurnFileFormat; label: string }[] = [
+    { fmt: "pdf", label: "PDF (.pdf)" },
+    { fmt: "docx", label: "Word (.docx)" },
+    { fmt: "pptx", label: "PowerPoint (.pptx)" },
+    { fmt: "xlsx", label: "Excel (.xlsx)" },
+    { fmt: "html", label: "HTML (.html)" },
+    { fmt: "md", label: "Markdown (.md)" },
+    { fmt: "csv", label: "CSV (.csv)" },
+    { fmt: "json", label: "JSON (.json)" },
+  ];
 
   const boxError = refine.doc ? refine.error : presentId !== null ? present.error : null;
   return (
@@ -519,24 +527,24 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
           <ProvenanceBar provenance={canvasProv} />
           {pickedTurn && (
             <div className="ag-next ag-board-actions" role="group" aria-label="Export deliverable">
-              {deliverableFormats.map((fmt) => (
-                <button
-                  key={fmt}
-                  type="button"
-                  className="secondary ag-btn"
-                  onClick={() => void act(async () => {
-                    const chartImages = await rasterizeDashboardBlocks(canvasBlocks, canvasCharts);
-                    const firstChart = Object.values(canvasCharts)[0] ?? null;
-                    await downloadTurnFile(pickedTurn, fmt, undefined, {
-                      outputFormat: canvasFormat ?? (chat.outputFormat !== "auto" ? chat.outputFormat : null),
-                      chartType: firstChart,
-                      chartImages,
-                    });
-                  }, `Could not export ${fmt.toUpperCase()}`)}
-                >
-                  {fmt.toUpperCase()}
-                </button>
-              ))}
+              <Menu className="secondary ag-btn" label={<><Icon name="Download" />Export deliverable</>} align="left">
+                {deliverableFormats.map(({ fmt, label }) => (
+                  <MenuItem
+                    key={fmt}
+                    onClick={() => void act(async () => {
+                      const chartImages = await rasterizeDashboardBlocks(exportBlocks, canvasCharts);
+                      const firstChart = Object.values(canvasCharts)[0] ?? null;
+                      await downloadTurnFile(pickedTurn, fmt, undefined, {
+                        outputFormat: canvasFormat ?? (chat.outputFormat !== "auto" ? chat.outputFormat : null),
+                        chartType: firstChart,
+                        chartImages,
+                      });
+                    }, `Could not export ${fmt.toUpperCase()}`)}
+                  >
+                    {label}
+                  </MenuItem>
+                ))}
+              </Menu>
             </div>
           )}
           {canvasBlocks.length > 0 ? (
@@ -550,7 +558,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
               onAsk={canAsk ? (q) => prefill(q) : undefined}
             />
           ) : (
-            <p className="ag-lead">Pin a table, scenario lens, action card, or mini-app from the conversation to inspect and export it here.</p>
+            <p className="ag-lead">Pin a chart, table, scenario lens, or action card from the conversation to collect and inspect it here.</p>
           )}
           {isChat && lastTurn?.thread_id && (
             <Fold title="Canvas board">

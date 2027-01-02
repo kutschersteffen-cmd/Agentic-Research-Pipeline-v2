@@ -106,14 +106,18 @@ OUTPUT_FORMATS: tuple[OutputFormatSpec, ...] = (
         id="executive_brief",
         label="Executive Brief",
         label_de="Executive Brief",
-        description="Decision-ready BLUF summary for senior management & IC with KPIs, chart, and caveats.",
+        description="Universal 3-part Executive Summary: Bottom line, Drivers & house stance, and granular per-company Details, evidence & figures.",
         disclosure_mode="internal",
-        sections_en=("Bottom line", "Key drivers & house stance", "Evidence & figures", "Risks & next actions", "Scope & caveats"),
-        sections_de=("Kernaussage", "Kerntreiber & Hausposition", "Zahlen & Evidenz", "Risiken & Handlungsoptionen", "Scope & Einschränkungen"),
+        sections_en=("Bottom line", "Drivers & house stance", "Details, evidence & figures"),
+        sections_de=("Kernaussage", "Erklärungen & Hausposition", "Details, Evidenz & Zahlen"),
         preferred_charts=("ranking", "bar", "line", "diverging"),
         default_blocks=("kpi_grid", "dashboard_chart", "callout", "data_table", "action_card"),
         deck_preset=DeckPreset("executive", "recommendation", "concise", 8),
-        writing_guidance="Lead with the decision and headline figure in 2-3 sentences. Use plain verbs and digits; omit methodology boilerplate.",
+        writing_guidance=(
+            "Follow the 3-part executive summary structure: (1) one summarizing lead statement with headline figure; "
+            "(2) concise explanations, key drivers, and house stance; "
+            "(3) precise granular breakdown of evidence and figures per company/entity, ending with any data caveats or next actions."
+        ),
         aliases=("executive brief", "executive summary", "brief", "bluf"),
     ),
     OutputFormatSpec(
@@ -491,11 +495,32 @@ def propose_output(
     }
 
 
+def infer_format(
+    question: str,
+    context: dict[str, Any] | None = None,
+    capability: str | None = None,
+) -> OutputFormatSpec:
+    """Return the agent's inferred canonical output format for a question/context."""
+    spec, _reason = _infer_format_from_context(question, context, capability)
+    return spec
+
+
 def prompt_rules(spec: OutputFormatSpec, lang: str = "English") -> str:
-    """System-prompt directive enforcing the selected output format's sections and writing guide."""
+    """System-prompt directive enforcing the universal 3-part Executive Summary backbone and format sections."""
     german = lang.casefold().startswith("ger") or lang.casefold().startswith("de")
     sections = spec.sections_de if german else spec.sections_en
     headings = ", ".join(f"`## {h}`" for h in sections)
+    backbone = (
+        "Grundprinzip für jede Antwort: "
+        "(1) Kernaussage/Resultat als präziser zusammenfassender Einleitungssatz; "
+        "(2) Erklärungen, Kerntreiber und Hausposition; "
+        "(3) Details, Evidenz & Zahlen mit präziser granularer Zerlegung pro Unternehmen/Einheit, wo Daten vorliegen."
+        if german
+        else "Universal answer principle: "
+        "(1) Bottom line/result as one concise summarizing opening sentence; "
+        "(2) explanations, key drivers, and house stance; "
+        "(3) details, evidence & figures with a precise granular breakdown per company/entity where data is available."
+    )
     strict = (
         " HARD-LOCK: Output must be strictly external/client-safe (mask unvalidated L3+, no causal or acting-in-concert wording)."
         if spec.disclosure_mode == "external"
@@ -504,7 +529,7 @@ def prompt_rules(spec: OutputFormatSpec, lang: str = "English") -> str:
     return (
         f"Output format `{spec.label}`: structure the Markdown answer in {'German' if german else 'English'} "
         f"using these exact `##` sections in order: {headings}. "
-        f"{spec.writing_guidance}{strict}"
+        f"{backbone} {spec.writing_guidance}{strict}"
     )
 
 

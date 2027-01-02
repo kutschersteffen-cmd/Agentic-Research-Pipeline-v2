@@ -116,37 +116,61 @@ function ThisChat({ chat }: { chat: AskChatState }) {
           void send(draft);
         }}
       >
-        {canAsk && (
-          <div className="ask-controls">
-            <select aria-label="Skill" value={skillId ?? ""} onChange={(e) => setSkillId(e.target.value || null)}>
-              <option value="">Skill: Auto</option>
-              {(Array.isArray(skillsQuery.data) ? skillsQuery.data : []).map((s) => (
-                <option key={s.id} value={s.id}>{s.id}</option>
-              ))}
-            </select>
-            <select aria-label="Output format" value={outputFormat} onChange={(e) => setOutputFormat(e.target.value as OutputFormatId)}>
-              {OUTPUT_FORMATS.map((f) => (
-                <option key={f.id} value={f.id}>{f.label}</option>
-              ))}
-            </select>
-            <select aria-label="Max turns" value={maxTurns} onChange={(e) => setMaxTurns(Number(e.target.value))}>
-              <option value={1}>1 turn</option>
-              <option value={3}>3 turns</option>
-              <option value={5}>5 turns (deep)</option>
-            </select>
-            <select
-              aria-label="Thinking"
-              value={thinkingLevel ?? ""}
-              onChange={(e) => setThinkingLevel((e.target.value || null) as ThinkingLevel | null)}
-            >
-              <option value="">Thinking: Auto</option>
-              <option value="minimal">Thinking: Minimal (fastest)</option>
-              <option value="low">Thinking: Low</option>
-              <option value="medium">Thinking: Medium</option>
-              <option value="high">Thinking: High (deep)</option>
-            </select>
-          </div>
-        )}
+        {canAsk && (() => {
+          const activeOpts = (skillId ? 1 : 0) + (maxTurns !== 1 ? 1 : 0) + (thinkingLevel ? 1 : 0);
+          return (
+            <div className="ask-controls">
+              <select
+                className="ask-format-select"
+                aria-label="Output format"
+                value={outputFormat}
+                onChange={(e) => setOutputFormat(e.target.value as OutputFormatId)}
+              >
+                {OUTPUT_FORMATS.map((f) => (
+                  <option key={f.id} value={f.id}>{f.label}</option>
+                ))}
+              </select>
+              <details className="ask-opts">
+                <summary className="ask-opts-btn">
+                  Options{activeOpts > 0 ? ` (${activeOpts})` : ""}
+                </summary>
+                <div className="ask-opts-body">
+                  <label>
+                    <span>Skill</span>
+                    <select aria-label="Skill" value={skillId ?? ""} onChange={(e) => setSkillId(e.target.value || null)}>
+                      <option value="">Skill: Auto</option>
+                      {(Array.isArray(skillsQuery.data) ? skillsQuery.data : []).map((s) => (
+                        <option key={s.id} value={s.id}>{s.id}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    <span>Max turns</span>
+                    <select aria-label="Max turns" value={maxTurns} onChange={(e) => setMaxTurns(Number(e.target.value))}>
+                      <option value={1}>1 turn</option>
+                      <option value={3}>3 turns</option>
+                      <option value={5}>5 turns (deep)</option>
+                    </select>
+                  </label>
+                  <label>
+                    <span>Thinking</span>
+                    <select
+                      aria-label="Thinking"
+                      value={thinkingLevel ?? ""}
+                      onChange={(e) => setThinkingLevel((e.target.value || null) as ThinkingLevel | null)}
+                    >
+                      <option value="">Thinking: Auto</option>
+                      <option value="minimal">Thinking: Minimal (fastest)</option>
+                      <option value="low">Thinking: Low</option>
+                      <option value="medium">Thinking: Medium</option>
+                      <option value="high">Thinking: High (deep)</option>
+                    </select>
+                  </label>
+                </div>
+              </details>
+            </div>
+          );
+        })()}
         <textarea
           ref={composer}
           aria-label="Question"

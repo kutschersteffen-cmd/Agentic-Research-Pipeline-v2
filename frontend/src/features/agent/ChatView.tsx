@@ -191,7 +191,13 @@ function ReadAnswer({ turn: t, canAsk, onCite, onNext, onRetry, onPin }: { turn:
   const unverified = t.narrative_unverified ?? [];
   const left = !unverified.some((n) => narrative?.replace(/,/g, "").includes(String(n))); // answers stored before 28 December 2026 still hold them
   const lastProv = (reads[reads.length - 1]?.result as { provenance?: ProvenanceSummary } | undefined)?.provenance;
-  const uiBlocks = (t as AgentTurn & { ui_blocks?: UiBlock[] }).ui_blocks ?? [];
+  const uiBlocks = ((t.ui_blocks ?? []) as unknown as UiBlock[]);
+  const hasDashChart = uiBlocks.some((b) => b.kind === "dashboard_chart");
+  const displayBlocks = uiBlocks.filter((b) => {
+    if (hasDashChart && b.block_id === "out-table-0" && b.kind === "data_table") return false;
+    if (reads.length > 0 && b.block_id === "out-kpi-grid" && b.kind === "kpi_grid") return false;
+    return true;
+  });
   const outputProposal = (t as AgentTurn & { output_proposal?: OutputProposal | null }).output_proposal ?? null;
   const tainted = Boolean((t as AgentTurn & { tainted?: boolean }).tainted);
   return (
@@ -201,9 +207,9 @@ function ReadAnswer({ turn: t, canAsk, onCite, onNext, onRetry, onPin }: { turn:
       <DisclosureNote turn={t} />
       {tainted && <p className="ag-action-warn" role="status">! External document text read in this turn; write actions require 2-click inspection.</p>}
       <ProvenanceBar provenance={lastProv} />
-      {(uiBlocks.length > 0 || outputProposal) && (
+      {(displayBlocks.length > 0 || outputProposal) && (
         <UiBlockRenderer
-          blocks={uiBlocks}
+          blocks={displayBlocks}
           proposal={outputProposal}
           onApplyFormat={canAsk ? (fmtId) => onRetry(formatQuestion(cleanQuestion(t.question).text, fmtId as OutputFormatId)) : undefined}
           onAsk={canAsk ? onRetry : undefined}

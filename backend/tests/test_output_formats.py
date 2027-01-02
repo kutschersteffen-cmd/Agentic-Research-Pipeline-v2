@@ -131,3 +131,20 @@ def test_chart_png_embedding_in_html_docx_pptx_and_rejects_invalid_png() -> None
     prs = Presentation(io.BytesIO(pptx_bytes))
     titles = [s.shapes[0].text for s in prs.slides if s.shapes and s.shapes[0].has_text_frame]
     assert any("Portfolio Weights (treemap)" in t for t in titles)
+
+
+def test_universal_three_part_executive_summary_prompt_rules() -> None:
+    brief = output_formats.FORMAT_MAP["executive_brief"]
+    assert brief.sections_de == ("Kernaussage", "Erklärungen & Hausposition", "Details, Evidenz & Zahlen")
+    assert brief.sections_en == ("Bottom line", "Drivers & house stance", "Details, evidence & figures")
+
+    de_rules = output_formats.prompt_rules(brief, "German")
+    assert "## Kernaussage" in de_rules
+    assert "## Erklärungen & Hausposition" in de_rules
+    assert "## Details, Evidenz & Zahlen" in de_rules
+    assert "pro Unternehmen" in de_rules
+
+    en_rules = output_formats.prompt_rules(output_formats.FORMAT_MAP["issuer_dossier"], "English")
+    assert "Universal answer principle" in en_rules
+    assert "per company/entity" in en_rules
+

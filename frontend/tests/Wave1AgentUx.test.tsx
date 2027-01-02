@@ -98,11 +98,14 @@ describe("Wave 1 — Workspace-aware Ask context, Output Format, and RFP Steward
     expect(suggestionsFor(home)).toEqual(["Which runs failed?", "Which items wait longest?"]);
   });
 
-  it("formats questions cleanly for all 6 canonical output formats and leaves Auto untouched", () => {
-    expect(OUTPUT_FORMATS.length).toBe(7);
+  it("formats questions cleanly for all 9 canonical output formats and leaves Auto untouched", () => {
+    expect(OUTPUT_FORMATS.length).toBe(10);
     expect(formatQuestion("  How did we vote?  ", "auto")).toBe("How did we vote?");
     expect(formatQuestion("How did we vote?", "executive_brief")).toBe("How did we vote?\n[Output format: Executive Brief]");
+    expect(formatQuestion("How did we vote?", "voting_executive_summary")).toBe("How did we vote?\n[Output format: Voting Executive Summary]");
+    expect(formatQuestion("How did we vote?", "issuer_dossier")).toBe("How did we vote?\n[Output format: Issuer Dossier]");
     expect(formatQuestion("How did we vote?", "vote_rationale")).toBe("How did we vote?\n[Output format: Vote Rationale]");
+    expect(formatQuestion("How did we vote?", "deck_storyline")).toBe("How did we vote?\n[Output format: Deck Storyline]");
     expect(formatQuestion("   ", "portfolio_table")).toBe("");
   });
 

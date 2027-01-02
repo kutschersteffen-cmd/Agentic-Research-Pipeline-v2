@@ -484,7 +484,13 @@ function ShareBar({
 
 /** One answered turn of the pinned Ask ARP panel: what came back by route, and which route the router took and why. */
 export function TurnCard({ turn }: { turn: AgentTurn }) {
-  const uiBlocks = (turn as AgentTurn & { ui_blocks?: UiBlock[] }).ui_blocks ?? [];
+  const uiBlocks = ((turn.ui_blocks ?? []) as unknown as UiBlock[]);
+  const hasDashChart = uiBlocks.some((b) => b.kind === "dashboard_chart");
+  const displayBlocks = uiBlocks.filter((b) => {
+    if (hasDashChart && b.block_id === "out-table-0" && b.kind === "data_table") return false;
+    if (turn.route === "read" && b.block_id === "out-kpi-grid" && b.kind === "kpi_grid") return false;
+    return true;
+  });
   const proposal = (turn as AgentTurn & { output_proposal?: OutputProposal | null }).output_proposal ?? null;
   const [selectedFormat, setSelectedFormat] = useState<string | null>(proposal?.selected_format ?? null);
   const [chartOverrides, setChartOverrides] = useState<Record<string, string>>({});
@@ -493,9 +499,9 @@ export function TurnCard({ turn }: { turn: AgentTurn }) {
     <div className="ask-card">
       {turn.skill && <p className="ask-skill-badge" data-skill={turn.skill}>{`Skill: ${turn.skill}`}</p>}
       <TurnBody turn={turn} />
-      {(uiBlocks.length > 0 || proposal) && (
+      {(displayBlocks.length > 0 || proposal) && (
         <UiBlockRenderer
-          blocks={uiBlocks}
+          blocks={displayBlocks}
           proposal={proposal}
           selectedFormat={selectedFormat ?? undefined}
           chartOverrides={chartOverrides}
