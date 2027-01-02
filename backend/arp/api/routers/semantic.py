@@ -63,6 +63,84 @@ def propose_ontology_action(req: act.ActionProposal, user: Principal = Depends(c
     return _run_action(act.propose_action, registry.get("ActionStore"), req, user)
 
 
+@router.get("/actions/catalog")
+def list_kinetic_action_catalog(domain: str | None = None):
+    """List declarative kinetic actions with their risk tier (`low`=1-click, `medium`/`high`=2-click inspect) and schemas."""
+    from arp.platform.semantic import action_registry
+
+    return action_registry.list_action_definitions(domain=domain)
+
+
+@router.post("/actions/preview")
+def preview_kinetic_action(
+    req: dict,
+    user: Principal = Depends(current_user),
+):
+    """Compute a structured before/after diff, cost estimate, and `preview_hash` for 2-click inspection."""
+    from pydantic import ValidationError
+
+    from arp.platform.semantic import action_registry
+
+    try:
+        parsed = action_registry.ActionPreviewRequest.model_validate(req)
+        return _run_action(action_registry.preview_action, registry.get("ActionStore"), parsed, user)
+    except ValidationError as exc:
+        raise HTTPException(422, str(exc)) from None
+
+
+@router.post("/actions/execute", response_model=act.ActionReceipt)
+def execute_kinetic_action(
+    req: dict,
+    user: Principal = Depends(current_user),
+) -> act.ActionReceipt:
+    """Execute a registered kinetic action (`1-click` for low risk, `2-click` verified by `preview_hash` for medium/high)."""
+    from pydantic import ValidationError
+
+    from arp.platform.semantic import action_registry
+
+    try:
+        parsed = action_registry.ActionExecuteRequest.model_validate(req)
+        return _run_action(action_registry.execute_action, registry.get("ActionStore"), parsed, user)
+    except ValidationError as exc:
+        raise HTTPException(422, str(exc)) from None
+
+
+@router.post("/discover")
+def discover_semantic_capabilities(req: dict) -> dict:
+    """Progressive capability discovery across core reads, Wave-1 workspaces, Kinetic Actions, and worker jobs."""
+    from pydantic import ValidationError
+
+    from arp.runtime.wave1_capabilities import DiscoverCapabilitiesRequest, discover_capabilities
+
+    try:
+        parsed = DiscoverCapabilitiesRequest.model_validate(req)
+    except ValidationError as exc:
+        raise HTTPException(422, str(exc)) from None
+    return discover_capabilities(parsed)
+
+
+@router.post("/workspace-read")
+def read_wave1_workspace(req: dict, user: Principal = Depends(current_user)) -> dict:
+    """Read Wave-1 domain workspaces (`theme_lab`, `argus`, `rfp`, `reports`)."""
+    from pydantic import ValidationError
+
+    from arp.runtime.wave1_capabilities import WorkspaceReadRequest, query_workspace
+
+    try:
+        parsed = WorkspaceReadRequest.model_validate(req)
+    except ValidationError as exc:
+        raise HTTPException(422, str(exc)) from None
+    return query_workspace(parsed, user)
+
+
+@router.get("/jobs/catalog")
+def list_semantic_jobs(domain: str | None = None) -> list[dict]:
+    """List all registered background worker job kinds with domain and 2-click inspection policy."""
+    from arp.runtime.wave1_capabilities import list_job_manifests
+
+    return list_job_manifests(domain=domain)
+
+
 @router.get("/actions", response_model=list[act.ActionReceipt])
 def list_ontology_actions(
     status: act.ActionStatus | None = None, company_id: str | None = None,

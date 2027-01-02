@@ -96,3 +96,5 @@ def wire() -> None:
         register_capabilities(*PLATFORM_CAPABILITIES, *argus.CALCULATION_CAPABILITIES)
         set_skills(load_skills())
         _capabilities_registered = True
+    from arp.runtime.wave1_capabilities import register_wave1_actions
+    register_wave1_actions()

@@ -124784,6 +124784,26 @@
     ]
    }
   },
+  "/api/mcp/v2": {
+   "post": {
+    "description": "MCP v2 JSON-RPC endpoint adding `resources/*` (ontology, metrics, capabilities, actions) and `prompts/*` (Skills).",
+    "operationId": "mcp_v2_api_mcp_v2_post",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Mcp V2",
+    "tags": [
+     "mcp"
+    ]
+   }
+  },
   "/api/me": {
    "get": {
     "operationId": "me_api_me_get",
@@ -132864,6 +132884,140 @@
     ]
    }
   },
+  "/api/semantic/actions/catalog": {
+   "get": {
+    "description": "List declarative kinetic actions with their risk tier (`low`=1-click, `medium`/`high`=2-click inspect) and schemas.",
+    "operationId": "list_kinetic_action_catalog_api_semantic_actions_catalog_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "domain",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Domain"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Kinetic Action Catalog",
+    "tags": [
+     "semantic"
+    ]
+   }
+  },
+  "/api/semantic/actions/execute": {
+   "post": {
+    "description": "Execute a registered kinetic action (`1-click` for low risk, `2-click` verified by `preview_hash` for medium/high).",
+    "operationId": "execute_kinetic_action_api_semantic_actions_execute_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": true,
+        "title": "Req",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ActionReceipt"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Execute Kinetic Action",
+    "tags": [
+     "semantic"
+    ]
+   }
+  },
+  "/api/semantic/actions/preview": {
+   "post": {
+    "description": "Compute a structured before/after diff, cost estimate, and `preview_hash` for 2-click inspection.",
+    "operationId": "preview_kinetic_action_api_semantic_actions_preview_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": true,
+        "title": "Req",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Preview Kinetic Action",
+    "tags": [
+     "semantic"
+    ]
+   }
+  },
   "/api/semantic/actions/propose": {
    "post": {
     "description": "Propose a governed write-back action (`PENDING_APPROVAL`); refuses viewers and restricted (MNPI) issuers.",
@@ -133064,6 +133218,107 @@
      }
     },
     "summary": "Reject Ontology Action",
+    "tags": [
+     "semantic"
+    ]
+   }
+  },
+  "/api/semantic/discover": {
+   "post": {
+    "description": "Progressive capability discovery across core reads, Wave-1 workspaces, Kinetic Actions, and worker jobs.",
+    "operationId": "discover_semantic_capabilities_api_semantic_discover_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": true,
+        "title": "Req",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Discover Semantic Capabilities Api Semantic Discover Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Discover Semantic Capabilities",
+    "tags": [
+     "semantic"
+    ]
+   }
+  },
+  "/api/semantic/jobs/catalog": {
+   "get": {
+    "description": "List all registered background worker job kinds with domain and 2-click inspection policy.",
+    "operationId": "list_semantic_jobs_api_semantic_jobs_catalog_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "domain",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Domain"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "additionalProperties": true,
+          "type": "object"
+         },
+         "title": "Response List Semantic Jobs Api Semantic Jobs Catalog Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Semantic Jobs",
     "tags": [
      "semantic"
     ]
@@ -134050,6 +134305,52 @@
     "summary": "Query Votes",
     "tags": [
      "agent-semantic"
+    ]
+   }
+  },
+  "/api/semantic/workspace-read": {
+   "post": {
+    "description": "Read Wave-1 domain workspaces (`theme_lab`, `argus`, `rfp`, `reports`).",
+    "operationId": "read_wave1_workspace_api_semantic_workspace_read_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": true,
+        "title": "Req",
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Read Wave1 Workspace Api Semantic Workspace Read Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Read Wave1 Workspace",
+    "tags": [
+     "semantic"
     ]
    }
   },

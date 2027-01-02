@@ -62,22 +62,87 @@ def _call(params: dict[str, Any], who: Principal) -> dict[str, Any]:
     return {"content": [{"type": "text", "text": shown(result)}], "structuredContent": result, "isError": False}
 
 
-def _initialize(params: dict[str, Any]) -> dict[str, Any]:
+_MCP_CAPABILITIES = {"tools": {}, "resources": {}, "prompts": {}}
+
+
+def _resources() -> list[dict[str, Any]]:
+    return [
+        {"uri": "arp://ontology", "name": "ARP Operational Ontology", "mimeType": "application/json",
+         "description": "All ARP entity kinds, relation kinds, and epistemic trust tiers."},
+        {"uri": "arp://metrics", "name": "ARP Metric Catalog", "mimeType": "application/json",
+         "description": "Canonical metrics with units, synonyms, and aggregation policies."},
+        {"uri": "arp://capabilities", "name": "ARP Capability & Job Discovery Index", "mimeType": "application/json",
+         "description": "All registered core reads, Wave-1 workspaces, Kinetic Actions, and background worker jobs."},
+        {"uri": "arp://actions", "name": "ARP Kinetic Actions Catalog", "mimeType": "application/json",
+         "description": "Declarative 1-click and 2-click governed actions across Theme Lab, Argus, RFP, and Reports."},
+    ]
+
+
+def _read_resource(uri: str) -> dict[str, Any]:
+    from arp.platform.semantic import action_registry
+    from arp.platform.semantic import query_engine as qe
+    from arp.runtime.wave1_capabilities import DiscoverCapabilitiesRequest, discover_capabilities
+
+    if uri == "arp://ontology":
+        body = qe.describe_ontology(qe.DescribeOntologyRequest(), value_chain_built=False).model_dump(mode="json")
+    elif uri == "arp://metrics":
+        body = qe.search_metrics(qe.SearchMetricsRequest(limit=200)).model_dump(mode="json")
+    elif uri == "arp://capabilities":
+        body = discover_capabilities(DiscoverCapabilitiesRequest(limit=100))
+    elif uri == "arp://actions":
+        body = [a.model_dump(mode="json") for a in action_registry.list_action_definitions()]
+    else:
+        raise RpcError(INVALID_PARAMS, f"Unknown resource URI: {uri}")
+    return {"contents": [{"uri": uri, "mimeType": "application/json", "text": json.dumps(body, default=str, ensure_ascii=False)}]}
+
+
+def _prompts() -> list[dict[str, Any]]:
+    from arp.agent.skills import skills
+
+    return [
+        {"name": s.id, "description": s.description, "arguments": [{"name": "question", "description": "User question", "required": False}]}
+        for s in sorted(skills(), key=lambda x: x.id)
+    ]
+
+
+def _get_prompt(params: dict[str, Any]) -> dict[str, Any]:
+    from arp.agent.skills import skills
+
+    name = params.get("name") or ""
+    skill = next((s for s in skills() if s.id == name), None)
+    if skill is None:
+        raise RpcError(INVALID_PARAMS, f"Unknown prompt/skill: {name}")
+    question = (params.get("arguments") or {}).get("question")
+    text_body = skill.instructions + (f"\n\nQuestion: {question}" if question else "")
+    return {"description": skill.description, "messages": [{"role": "user", "content": {"type": "text", "text": text_body}}]}
+
+
+def _initialize(params: dict[str, Any], *, v2: bool = False) -> dict[str, Any]:
     asked = params.get("protocolVersion")
-    return {"protocolVersion": asked if asked in WITH_HANDSHAKE else WITH_HANDSHAKE[0], "capabilities": {"tools": {}},
+    caps = _MCP_CAPABILITIES if v2 else {"tools": {}}
+    return {"protocolVersion": asked if asked in WITH_HANDSHAKE else WITH_HANDSHAKE[0], "capabilities": caps,
             "serverInfo": SERVER, "instructions": INSTRUCTIONS}
 
 
-def _result(method: str, params: dict[str, Any], who: Principal, *, current: bool) -> dict[str, Any]:
+def _result(method: str, params: dict[str, Any], who: Principal, *, current: bool, v2: bool = False) -> dict[str, Any]:
     fresh = {"ttlMs": TOOLS_FRESH_MS, "cacheScope": "private"} if current else {}
+    caps = _MCP_CAPABILITIES if v2 else {"tools": {}}
     if method == "tools/list":
         return {"tools": _tools(), **fresh}
     if method == "tools/call":
         return _call(params, who)
+    if v2 and method == "resources/list":
+        return {"resources": _resources(), **fresh}
+    if v2 and method == "resources/read":
+        return _read_resource(str(params.get("uri") or ""))
+    if v2 and method == "prompts/list":
+        return {"prompts": _prompts(), **fresh}
+    if v2 and method == "prompts/get":
+        return _get_prompt(params)
     if current and method == "server/discover":
-        return {"supportedVersions": [CURRENT, *WITH_HANDSHAKE], "capabilities": {"tools": {}}, "instructions": INSTRUCTIONS, **fresh}
+        return {"supportedVersions": [CURRENT, *WITH_HANDSHAKE], "capabilities": caps, "instructions": INSTRUCTIONS, **fresh}
     if not current and method == "initialize":
-        return _initialize(params)
+        return _initialize(params, v2=v2)
     if not current and method == "ping":
         return {}
     raise RpcError(METHOD_NOT_FOUND, f"Method not found: {method}", status=404 if current else 200)
@@ -120,9 +185,7 @@ async def _message(request: Request) -> dict[str, Any]:
     return body
 
 
-@router.post("", response_model=None)
-async def mcp(request: Request, who: Principal = Depends(current_user), settings: Settings = Depends(settings_dep)) -> Response:
-    """One JSON-RPC message: `tools/list` and `tools/call` over ARP's read capabilities, as the signed-in person."""
+async def _handle_mcp(request: Request, who: Principal, settings: Settings, *, v2: bool) -> Response:
     origin = request.headers.get("Origin")
     if origin is not None and origin not in settings.allowed_origins and "*" not in settings.allowed_origins:
         return _refused(RpcError(INVALID_REQUEST, "This origin is not allowed", status=403))
@@ -133,9 +196,21 @@ async def mcp(request: Request, who: Principal = Depends(current_user), settings
         if "id" not in body:  # a notification: nothing here waits for one
             return Response(status_code=202)
         current = _speaks_current(request, method, params)
-        result = await run_in_threadpool(_result, method, params, who, current=current)
+        result = await run_in_threadpool(_result, method, params, who, current=current, v2=v2)
     except RpcError as exc:
         return _refused(exc, request_id)
     if current:
         result = {"resultType": "complete", **result, "_meta": {f"{META}serverInfo": SERVER}}
     return JSONResponse({"jsonrpc": "2.0", "id": request_id, "result": result})
+
+
+@router.post("", response_model=None)
+async def mcp(request: Request, who: Principal = Depends(current_user), settings: Settings = Depends(settings_dep)) -> Response:
+    """One JSON-RPC message: `tools/list` and `tools/call` over ARP's read capabilities, as the signed-in person."""
+    return await _handle_mcp(request, who, settings, v2=False)
+
+
+@router.post("/v2", response_model=None)
+async def mcp_v2(request: Request, who: Principal = Depends(current_user), settings: Settings = Depends(settings_dep)) -> Response:
+    """MCP v2 JSON-RPC endpoint adding `resources/*` (ontology, metrics, capabilities, actions) and `prompts/*` (Skills)."""
+    return await _handle_mcp(request, who, settings, v2=True)

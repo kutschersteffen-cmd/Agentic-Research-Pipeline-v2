@@ -20,6 +20,9 @@ MAX_TRIGGERS, MAX_TRIGGER_CHARS = 10, 80
 FIELDS = ("name", "description", "routes", "capabilities")
 
 
+_TRUST_RANK = {"exploratory": 0, "derived": 1, "accepted": 2, "published": 3}
+
+
 @dataclass(frozen=True)
 class Skill:
     id: str
@@ -29,9 +32,21 @@ class Skill:
     instructions: str
     triggers: tuple[str, ...] = ()
     advisory: bool = False  # matched from the question, not picked: it adds its instructions and limits nothing
+    min_trust_floor: str | None = None
+    required_metrics: tuple[str, ...] = ()
+    target_agents: tuple[str, ...] = ()
+    output_contract: str | None = None
 
     def prompt_block(self) -> str:
         return f"\n\nSkill {self.id}:\n{self.instructions}"
+
+    def effective_trust_floor(self, caller_floor: str) -> str:
+        """A skill may raise the epistemic trust floor (e.g. to `published`), never lower it below the caller's."""
+        if not self.min_trust_floor:
+            return caller_floor
+        if _TRUST_RANK.get(self.min_trust_floor, -1) > _TRUST_RANK.get(caller_floor, -1):
+            return self.min_trust_floor
+        return caller_floor
 
     def refusal(self, route: str, capability: str | None) -> str | None:
         """Why this skill does not allow the routed turn, or None."""
@@ -42,7 +57,6 @@ class Skill:
         if route == "read" and capability not in self.capabilities:
             return f"{capability} is not allowed by skill {self.id}"
         return None
-
 
     @property
     def limited_capabilities(self) -> list[str] | None:
