@@ -48,6 +48,17 @@ class TemplateRequest(BaseModel):
     name: str = Field(min_length=1)
 
 
+class ApprovePlanRequest(BaseModel):
+    preview_hash: str | None = None
+
+
+def _plan_preview_hash(plan: dict) -> str:
+    import hashlib
+
+    raw = f"{plan.get('script', '')}|{plan.get('budget_usd')}"
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
+
+
 def _get(store: PlanStore, plan_id: str) -> dict:
     try:
         return store.get(plan_id)
@@ -91,7 +102,13 @@ def list_plans(store: PlanStore = Depends(plan_store)) -> list[dict]:
 @router.get("/{plan_id}")
 def get_plan(plan_id: str, store: PlanStore = Depends(plan_store)) -> dict:
     plan = _get(store, plan_id)
-    return {**plan, "task": task_of_plan(store.dsn, plan), "calls": store.audited_calls(plan_id), "spent_usd": store.spent_usd(plan_id)}
+    return {
+        **plan,
+        "preview_hash": _plan_preview_hash(plan),
+        "task": task_of_plan(store.dsn, plan),
+        "calls": store.audited_calls(plan_id),
+        "spent_usd": store.spent_usd(plan_id),
+    }
 
 
 @router.put("/{plan_id}")
@@ -114,10 +131,26 @@ def edit_plan(plan_id: str, req: ScriptRequest, store: PlanStore = Depends(plan_
 
 
 @router.post("/{plan_id}/approve")
-def approve_plan(plan_id: str, store: PlanStore = Depends(plan_store),
-                 principal: Principal = Depends(current_user)) -> dict:
-    if _current(store, plan_id)["status"] != "draft":
+def approve_plan(
+    plan_id: str,
+    req: ApprovePlanRequest | None = None,
+    store: PlanStore = Depends(plan_store),
+    principal: Principal = Depends(current_user),
+) -> dict:
+    from arp.config import get_settings
+    from arp.core.auth import ROLE_RANK, needs_second_person
+
+    plan = _current(store, plan_id)
+    if plan["status"] != "draft":
         raise HTTPException(409, "only a draft plan can be approved")
+    if req is not None and req.preview_hash is not None and req.preview_hash != _plan_preview_hash(plan):
+        raise HTTPException(409, "plan changed since inspection; refresh and confirm again")
+    if get_settings().plan_require_four_eyes:
+        if ROLE_RANK.get(principal.role, -1) < ROLE_RANK["approver"]:
+            raise HTTPException(403, "approver role is required to approve a plan")
+        creator = plan.get("created_by")
+        if creator and needs_second_person(principal.user_id, [creator], principal.approves_own):
+            raise HTTPException(403, "plan creator cannot self-approve when four-eyes policy is enabled")
     store.approve(plan_id, principal.user_id)
     return _get(store, plan_id)
 

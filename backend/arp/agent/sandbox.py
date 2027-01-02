@@ -117,10 +117,31 @@ def execution_for(token: str) -> Execution | None:
     return Execution(key, frozenset(row.capabilities), Principal.model_validate(row.principal_json), breach=row.breach)
 
 
+def _archive_execution(dsn: str, key: str, row: Any, calls: list[Any]) -> None:
+    """Persist an immutable compliance copy of the completed sandbox execution in `sandbox_audit_ledger`."""
+    from datetime import UTC, datetime
+
+    from arp.db.json_document_repo import JsonDocumentRepo
+
+    JsonDocumentRepo(dsn, "sandbox_audit_ledger").update(
+        key,
+        lambda existing: existing or {
+            "token_sha256": key,
+            "principal": row.principal_json,
+            "capabilities": list(row.capabilities),
+            "call_count": len(calls),
+            "calls": [{"id": c.id, "capability_id": c.capability_id, "args": c.args, "result_bytes": c.result_bytes} for c in calls],
+            "breach": row.breach,
+            "archived_at": datetime.now(UTC).isoformat(),
+        },
+    )
+
+
 def release(token: str) -> Execution | None:
-    """Marks the execution released and returns it with its calls in order; None when unknown or already released."""
+    """Marks the execution released, archives an immutable ledger copy, and returns it with its calls in order."""
     key = _key(token)
-    with _engine().begin() as conn:
+    dsn = require_dsn(get_settings())
+    with get_engine(dsn).begin() as conn:
         row = conn.execute(text(
             "UPDATE sandbox_executions SET released_at = now() WHERE token_sha256 = :k AND released_at IS NULL "
             "RETURNING capabilities, principal_json, breach"), {"k": key}).first()
@@ -129,6 +150,7 @@ def release(token: str) -> Execution | None:
         calls = conn.execute(text(
             "SELECT id, capability_id, args, result_bytes FROM sandbox_execution_calls WHERE token_sha256 = :k "
             "ORDER BY id"), {"k": key}).all()
+    _archive_execution(dsn, key, row, list(calls))
     return Execution(key, frozenset(row.capabilities), Principal.model_validate(row.principal_json),
                      [{"capability_id": c.capability_id, "args": c.args, "result_bytes": c.result_bytes} for c in calls],
                      row.breach, [str(c.id) for c in calls])

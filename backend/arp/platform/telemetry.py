@@ -74,3 +74,21 @@ def span(name: str, **attrs: Any) -> Iterator[Any]:
         finally:
             for listener in list(_listeners):
                 listener(name, clean, err)
+
+
+def configure_otlp(endpoint: str | None = None, *, service_name: str = "arp-backend") -> bool:
+    """Configure an OpenTelemetry OTLP exporter when the optional SDK is installed and an endpoint is given."""
+    if not endpoint:
+        return False
+    try:
+        from opentelemetry import trace  # type: ignore[import-not-found]
+        from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter  # type: ignore[import-not-found]
+        from opentelemetry.sdk.resources import Resource  # type: ignore[import-not-found]
+        from opentelemetry.sdk.trace import TracerProvider  # type: ignore[import-not-found]
+        from opentelemetry.sdk.trace.export import BatchSpanProcessor  # type: ignore[import-not-found]
+    except ImportError:
+        return False
+    provider = TracerProvider(resource=Resource.create({"service.name": service_name}))
+    provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter(endpoint=endpoint)))
+    trace.set_tracer_provider(provider)
+    return True

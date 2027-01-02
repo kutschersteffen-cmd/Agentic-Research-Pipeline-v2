@@ -9,6 +9,8 @@ Platform layer: imports only `arp.platform` and `arp.core`.
 """
 from __future__ import annotations
 
+import hashlib
+import json
 from collections.abc import Callable
 from datetime import datetime
 from enum import StrEnum
@@ -19,6 +21,30 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from arp.core.auth import ROLE_RANK, Principal, needs_second_person
 from arp.platform.semantic.ontology import EntityKind
+
+RiskTier = Literal["low", "medium", "high"]
+ApprovalPolicy = Literal["one_click", "two_click_inspect", "four_eyes_opt_in"]
+
+
+def preview_hash_for(
+    action_kind: str,
+    target_entity_kind: str,
+    target_entity_id: str,
+    payload: dict[str, Any],
+) -> str:
+    """Deterministic SHA-256 fingerprint of an action's inspected payload for 2-click verification."""
+    canonical = json.dumps(
+        {
+            "action_kind": action_kind,
+            "target_entity_kind": target_entity_kind,
+            "target_entity_id": target_entity_id,
+            "payload": payload,
+        },
+        sort_keys=True,
+        default=str,
+        ensure_ascii=False,
+    )
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:24]
 
 
 class ActionKind(StrEnum):
@@ -134,12 +160,21 @@ def clear_action_executors() -> None:
     _executors.clear()
 
 
+def _checked_company_ref(req: ActionProposal) -> str | None:
+    if req.company_id:
+        return req.company_id
+    if req.target_entity_kind == EntityKind.COMPANY:
+        return req.target_entity_id
+    return None
+
+
 def propose_action(store: ActionStore, req: ActionProposal, principal: Principal) -> ActionReceipt:
     """Validate authority and MNPI restrictions, then record a `PENDING_APPROVAL` ActionReceipt."""
     if ROLE_RANK.get(principal.role, -1) < ROLE_RANK["analyst"]:
         raise ActionForbiddenError("analyst or approver role is required to propose an ontology action")
-    if req.company_id and store.is_company_restricted(req.company_id):
-        raise ActionForbiddenError(f"cannot propose write-back actions for restricted (MNPI) company {req.company_id}")
+    company_ref = _checked_company_ref(req)
+    if company_ref and store.is_company_restricted(company_ref):
+        raise ActionForbiddenError(f"cannot propose write-back actions for restricted (MNPI) company {company_ref}")
     return store.create(req, principal.user_id)
 
 

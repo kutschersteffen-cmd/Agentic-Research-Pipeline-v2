@@ -488,9 +488,27 @@ class QueryOperationsResponse(BaseModel):
 # --- shared helpers --------------------------------------------------------------------------------------------
 
 
+_CATALOG_TTL_S = 5.0
+_catalog_cache: tuple[int, float, list[MetricDef]] | None = None
+
+
+def invalidate_catalog_cache() -> None:
+    """Clear the short-lived MetricCatalog process cache (called after overlay writes or adapter swaps)."""
+    global _catalog_cache
+    _catalog_cache = None
+
+
 def _catalog() -> list[MetricDef]:
+    import time
+
+    global _catalog_cache
     source = registry.get("MetricSource")
-    return merge_catalog(source.list_metrics(), source.overlays())
+    now = time.monotonic()
+    if _catalog_cache is not None and _catalog_cache[0] == id(source) and now - _catalog_cache[1] < _CATALOG_TTL_S:
+        return _catalog_cache[2]
+    merged = merge_catalog(source.list_metrics(), source.overlays())
+    _catalog_cache = (id(source), now, merged)
+    return merged
 
 
 def _metric(metric_id: str, catalog: list[MetricDef] | None = None) -> MetricDef:
@@ -539,12 +557,17 @@ def _ts(sf: StoredFact) -> str | None:
 
 
 class _Picked:
-    """The precedence rule applied per (company, field, period_end, basis), after the entitlement filter."""
+    """The precedence rule applied per (company, field, period_end, basis), after entitlement and wall_id filters."""
 
     def __init__(self, facts: list[StoredFact], floor: TrustFloor, principal: Principal) -> None:
         self.filtered_by: dict[str, set[str]] = defaultdict(set)  # company -> the sources left out
+        self.wall_filtered_count = 0
         by_key: dict[tuple, list[StoredFact]] = defaultdict(list)
         for sf in facts:
+            fact_wall = getattr(sf, "wall_id", None)
+            if principal.wall_id and fact_wall and fact_wall != principal.wall_id:
+                self.wall_filtered_count += 1
+                continue
             if not is_entitled(sf.source_slug, principal.entitled_sources):
                 self.filtered_by[sf.company_uuid].add(sf.source_slug or "")
                 continue
@@ -560,6 +583,7 @@ class _Picked:
     def add(self, facts: list[StoredFact], source: _Picked) -> None:
         """Values worked out from the rows of `source`."""
         self.rows += [(f, Pick(FactCandidate(TrustTier(f.tier), f.value, f.valid_from, f.source))) for f in facts]
+        self.wall_filtered_count += source.wall_filtered_count
         for company, left_out in source.filtered_by.items():
             self.filtered_by[company] |= left_out
 
@@ -572,7 +596,10 @@ class _Picked:
         for sf, _ in self.rows:
             tiers[sf.tier] += 1
         simulated = tiers.get(TrustTier.SIMULATED.value, 0)
-        warnings = sorted({w for _, p in self.rows for w in p.warnings} | set(kw.pop("warnings", [])))
+        extra_warnings = set(kw.pop("warnings", []))
+        if self.wall_filtered_count:
+            extra_warnings.add(f"Filtered {self.wall_filtered_count} facts across information barrier (wall_id)")
+        warnings = sorted({w for _, p in self.rows for w in p.warnings} | extra_warnings)
         return ProvenanceEnvelope(
             trust_floor=floor, as_of=as_of, coverage_by_tier=dict(tiers),
             conflicting_sources_count=sum(p.conflicting for _, p in self.rows), simulated_count=simulated,
