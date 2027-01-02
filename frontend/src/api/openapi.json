@@ -133975,7 +133975,7 @@
     },
     "summary": "Discover Semantic Capabilities",
     "tags": [
-     "agent-semantic"
+     "semantic"
     ]
    }
   },
@@ -134731,7 +134731,7 @@
     },
     "summary": "Read Wave1 Workspace",
     "tags": [
-     "agent-semantic"
+     "semantic"
     ]
    }
   },

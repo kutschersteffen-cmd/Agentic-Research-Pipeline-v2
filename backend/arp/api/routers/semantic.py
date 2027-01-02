@@ -305,13 +305,16 @@ def query_company_graph(req: CompanyGraphRequest) -> CompanyGraphResponse:
     return _run(registry.get("CompanyGraphSource").query_company_graph, req)
 
 
-@query_router.post("/discover", operation_id="discover_capabilities")
+viewer_router = APIRouter(prefix="/api/semantic/query", tags=["semantic"])
+
+
+@viewer_router.post("/discover", operation_id="discover_capabilities")
 def discover_semantic_capabilities(req: w1.DiscoverRequest) -> dict:
     """Progressive capability discovery across core reads, Wave-1 workspaces, and Kinetic Actions (viewer+)."""
     return w1.discover_capabilities(req)
 
 
-@query_router.post("/workspace-read", operation_id="query_workspace", response_model=w1.WorkspaceReadResult)
+@viewer_router.post("/workspace-read", operation_id="query_workspace", response_model=w1.WorkspaceReadResult)
 def read_wave1_workspace(req: w1.WorkspaceReadRequest, user: Principal = Depends(current_user)) -> w1.WorkspaceReadResult:
     """Read real Wave-1 domain workspaces (`theme_lab`, `argus`, `rfp`, `reports`) (viewer+)."""
     return w1.query_workspace(req, user)
