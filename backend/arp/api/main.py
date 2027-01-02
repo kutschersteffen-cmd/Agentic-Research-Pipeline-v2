@@ -244,6 +244,7 @@ app.include_router(capabilities.router, dependencies=[Depends(authorize)])
 app.include_router(mcp.router, dependencies=[Depends(require_role("viewer"))])  # POST reads, viewer+
 app.include_router(semantic.router, dependencies=[Depends(authorize)])
 app.include_router(semantic.query_router, dependencies=[Depends(require_role("viewer"))])  # POST reads, viewer+
+app.include_router(semantic.viewer_router, dependencies=[Depends(require_role("viewer"))])  # Wave-1 POST reads, viewer+
 app.include_router(presentations.router, dependencies=[Depends(current_user)])  # own role check, as refine's
 app.include_router(agent.router, dependencies=[Depends(authorize)])
 app.include_router(events.router, dependencies=[Depends(require_role("viewer"))])  # GET SSE streams, viewer+
