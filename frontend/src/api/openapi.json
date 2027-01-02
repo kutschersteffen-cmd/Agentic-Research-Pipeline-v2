@@ -98295,7 +98295,7 @@
   },
   "/api/agent/turns/stream": {
    "post": {
-    "description": "SSE streaming variant of `POST /api/agent/turns` emitting live `status`, `read` (the data of a\nread, while the model still writes), `delta`, and final `done` events.",
+    "description": "SSE streaming variant of `POST /api/agent/turns` emitting `turn.created`, live `status`, `read`,\nworker sub-events (`code.executed`, `step.progress`, `ui.block`), `delta`, and final `done` events.",
     "operationId": "stream_agent_turn_api_agent_turns_stream_post",
     "requestBody": {
      "content": {
@@ -98512,6 +98512,104 @@
      }
     },
     "summary": "Download Audit Trail",
+    "tags": [
+     "agent"
+    ]
+   }
+  },
+  "/api/agent/turns/{turn_id}/events": {
+   "get": {
+    "description": "Replay persisted events for `turn_id` after `Last-Event-ID` and stream live worker events until terminal.",
+    "operationId": "stream_turn_events_api_agent_turns__turn_id__events_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "turn_id",
+      "required": true,
+      "schema": {
+       "title": "Turn Id",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "after",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "minimum": 0,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "After"
+      }
+     },
+     {
+      "in": "query",
+      "name": "max_seconds",
+      "required": false,
+      "schema": {
+       "default": 300.0,
+       "exclusiveMinimum": 0,
+       "maximum": 600.0,
+       "title": "Max Seconds",
+       "type": "number"
+      }
+     },
+     {
+      "description": "Replay persisted events and close immediately (useful for catch-up/tests).",
+      "in": "query",
+      "name": "once",
+      "required": false,
+      "schema": {
+       "default": false,
+       "description": "Replay persisted events and close immediately (useful for catch-up/tests).",
+       "title": "Once",
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "header",
+      "name": "Last-Event-ID",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Last-Event-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Stream Turn Events",
     "tags": [
      "agent"
     ]
@@ -121704,6 +121802,93 @@
     "summary": "Put Settings",
     "tags": [
      "engagement"
+    ]
+   }
+  },
+  "/api/events/stream": {
+   "get": {
+    "description": "Global per-user notification stream pushing turn completions, gate approvals, and action receipts.",
+    "operationId": "stream_user_events_api_events_stream_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "after",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "minimum": 0,
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "After"
+      }
+     },
+     {
+      "in": "query",
+      "name": "max_seconds",
+      "required": false,
+      "schema": {
+       "default": 120.0,
+       "exclusiveMinimum": 0,
+       "maximum": 600.0,
+       "title": "Max Seconds",
+       "type": "number"
+      }
+     },
+     {
+      "in": "query",
+      "name": "once",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Once",
+       "type": "boolean"
+      }
+     },
+     {
+      "in": "header",
+      "name": "Last-Event-ID",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Last-Event-Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Stream User Events",
+    "tags": [
+     "agent"
     ]
    }
   },

@@ -74,6 +74,7 @@ from arp.api.routers import (
     engagement_desk_today,
     engagement_desk_voice,
     engagement_tracker,
+    events,
     extraction,
     green_bonds,
     holdings,
@@ -245,6 +246,7 @@ app.include_router(semantic.router, dependencies=[Depends(authorize)])
 app.include_router(semantic.query_router, dependencies=[Depends(require_role("viewer"))])  # POST reads, viewer+
 app.include_router(presentations.router, dependencies=[Depends(current_user)])  # own role check, as refine's
 app.include_router(agent.router, dependencies=[Depends(authorize)])
+app.include_router(events.router, dependencies=[Depends(require_role("viewer"))])  # GET SSE streams, viewer+
 app.include_router(agent_export.router, dependencies=[Depends(require_role("viewer"))])  # POST builds a file and stores nothing, viewer+
 app.include_router(agent_audit.router, dependencies=[Depends(authorize)])
 app.include_router(tool_router.router)  # signed in by its execution token, not a user (spec agent-panel-code-mode)

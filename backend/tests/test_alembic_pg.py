@@ -39,7 +39,7 @@ SECTION_HITS_REV = "0018_section_hits_observation"
 EXPOSURES_REV = "0019_company_theme_exposures"
 THEME_CODES_REV = "0020_theme_node_codes"
 VOTE_REV = "0021_vote_recommendations"
-HEAD_REV = "0058_model_call_log"
+HEAD_REV = "0059_agent_turn_events"
 VOTE_TABLES = {
     "vote_documents", "vote_governance_facts", "vote_recommendations", "vote_recommendation_events",
     "vote_meeting_freezes", "vote_shadow_disagreements", "vote_npx_rows", "vote_provider_recommendations",
@@ -69,7 +69,7 @@ def test_alembic_config_and_baseline_script_metadata():
 
     head_script = script.get_revision(HEAD_REV)
     assert head_script is not None
-    assert head_script.down_revision == "0057_company_logos"
+    assert head_script.down_revision == "0058_model_call_log"
     assert script.get_revision("0057_company_logos").down_revision == "0056_one_company_id"
     assert script.get_revision("0056_one_company_id").down_revision == "0055_calculations"
     assert script.get_revision("0055_calculations").down_revision == "0054_company_graph"

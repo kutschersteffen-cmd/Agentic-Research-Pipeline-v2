@@ -378,6 +378,9 @@
     "flat": true,
     "max_sql": 1
   },
+  "GET /api/events/stream": {
+    "skip": "long-lived SSE notification stream (pass once=true for catch-up)"
+  },
   "GET /api/extraction/kinds": {
     "flat": true,
     "max_sql": 1
