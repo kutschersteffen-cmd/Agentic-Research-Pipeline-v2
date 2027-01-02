@@ -187,7 +187,7 @@ class AgentTurnEventModel(Base):
 
     __tablename__ = "agent_turn_events"
     __table_args__ = (
-        Index("ix_agent_turn_events_turn_seq", "turn_id", "seq"),
+        Index("uq_agent_turn_events_turn_seq", "turn_id", "seq", unique=True),
         Index("ix_agent_turn_events_user_event", "asked_by", text("event_id DESC")),
     )
 
@@ -197,5 +197,5 @@ class AgentTurnEventModel(Base):
     asked_by: Mapped[str] = mapped_column(Text)
     seq: Mapped[int] = mapped_column(Integer)
     event_type: Mapped[str] = mapped_column(Text)
-    payload_json: Mapped[dict] = mapped_column(JSONB)
+    payload_json: Mapped[dict] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
