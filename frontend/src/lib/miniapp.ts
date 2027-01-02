@@ -2,7 +2,7 @@
 // the backend, in `<iframe sandbox="" srcdoc=...>`. Nothing in the frame runs, so it has no fetch, WebRTC or messages.
 
 export const MINIAPP_SANDBOX = "";
-export const MINIAPP_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; form-action 'none'";
+export const MINIAPP_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:";
 
 const THEME_CSS: Record<"dark" | "light", string> = {
   dark: ":root{color-scheme:dark;background:#08090A;color:#EAF1F7}body{margin:12px;font:13px/1.5 system-ui,-apple-system,sans-serif;background:#08090A;color:#EAF1F7}table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #202122;padding:6px 8px;text-align:left}",
