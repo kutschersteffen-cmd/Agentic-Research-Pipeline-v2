@@ -36,9 +36,10 @@ import { changeRequest } from "../lib/rfp";
 import { useFocusAfter } from "../lib/useFocusAfter";
 import { useNarrow } from "../lib/useNarrow";
 import { isNewChat, type AskChatState } from "../lib/useAskChat";
+import { OUTPUT_FORMATS, type OutputFormatId } from "../lib/askContext";
 import { downloadBoardFile, downloadTurnFile, type TurnFileFormat } from "../lib/turnExport";
 import { ProvenanceBar, type ProvenanceSummary } from "../features/agent/ProvenanceBar";
-import { UiBlockRenderer, type UiBlock } from "../features/agent/UiBlockRenderer";
+import { rasterizeDashboardBlocks, UiBlockRenderer, type OutputProposal, type UiBlock } from "../features/agent/UiBlockRenderer";
 import "../features/agent/agentPage.css";
 
 const POLL_MS = 3000;
@@ -103,6 +104,8 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
   const [audited, setAudited] = useState<string | null>(null); // the turn whose audit trail is in that place
   const [picked, setPicked] = useState<{ turn: string; i: number } | null>(null);
   const [pinnedBlocks, setPinnedBlocks] = useState<UiBlock[]>([]);
+  const [canvasFormat, setCanvasFormat] = useState<string | null>(null);
+  const [canvasCharts, setCanvasCharts] = useState<Record<string, string>>({});
   const [pageSel, setPageSel] = useState<PanelSelection | null>(null); // what a document page shows in the panel
   const suggested = useRef(""); // the text a button put in the chat box: it goes when the person leaves the thread without changing it
   const [question, setQuestion] = useState<number | null>(null); // the RFP question on screen
@@ -383,7 +386,7 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
   const pickedExploration = useExploration(pickedTurn?.exploration_id ?? null).data ?? null;
   const live: Step[] = chat.streamReads.length > 0 || chat.streamStatus ? [
     ...stepsOf({ turn_id: "", thread_id: "", route: "read", status: "done", question: "", standalone_question: "", reason: "", capability: null, result: null, narrative: null,
-      narrative_unverified: [], error: null, exploration_id: null, plan_id: null, desk_chat_id: null, desk_turn_id: null, refine_turn_id: null, skill: null, choice: null, proposal: null, assignment: null, steps: [], earlier_reads: chat.streamReads, ui_blocks: [], tainted: false }),
+      narrative_unverified: [], error: null, exploration_id: null, plan_id: null, desk_chat_id: null, desk_turn_id: null, refine_turn_id: null, skill: null, choice: null, proposal: null, assignment: null, steps: [], earlier_reads: chat.streamReads, ui_blocks: [], output_proposal: null, tainted: false }),
     { mark: "run", text: chat.streamStatus ?? "Write the answer" },
   ] : [{ mark: "run", text: "Read the question" }];
   const sources = presentId !== null ? presentSources(present) : shownExploration ? sourcesOf([], shownExploration) : pickedTurn && !(isChat && chat.asking !== null) ? sourcesOf(readsOf(pickedTurn), pickedExploration) : isChat ? sourcesOf(chat.streamReads) : [];
@@ -495,7 +498,20 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
           <Composer copy={copy} compact={rfp !== null} mode={fixed ? null : mode} onMode={(m) => { setMode(m); setSeed(null); }} input={input} text={chat.draft} onText={chat.setDraft}
             maxLength={changed !== null ? 2000 : fixed ? undefined : MAX_LENGTH[mode]} readOnly={readOnly} closed={closed} sending={sending} canSend={canSend} onSend={() => void send()}
             onStop={asking ? () => void chat.stop() : undefined}
-            options={!fixed && mode === "Present" && !readOnly ? <PresentOptions draft={draft} onChange={setDraft} disabled={sending} /> : undefined} />
+            options={!fixed && !readOnly ? (
+              mode === "Present" ? <PresentOptions draft={draft} onChange={setDraft} disabled={sending} />
+                : mode === "Ask" ? (
+                  <select
+                    aria-label="Output format"
+                    className="ag-format-select"
+                    value={chat.outputFormat}
+                    onChange={(e) => chat.setOutputFormat(e.target.value as OutputFormatId)}
+                    disabled={sending}
+                  >
+                    {OUTPUT_FORMATS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
+                  </select>
+                ) : undefined
+            ) : undefined} />
         )}
       </div>
       <PanelPortal id="agent-canvas">
@@ -508,7 +524,15 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
                   key={fmt}
                   type="button"
                   className="secondary ag-btn"
-                  onClick={() => void act(() => downloadTurnFile(pickedTurn, fmt), `Could not export ${fmt.toUpperCase()}`)}
+                  onClick={() => void act(async () => {
+                    const chartImages = await rasterizeDashboardBlocks(canvasBlocks, canvasCharts);
+                    const firstChart = Object.values(canvasCharts)[0] ?? null;
+                    await downloadTurnFile(pickedTurn, fmt, undefined, {
+                      outputFormat: canvasFormat ?? (chat.outputFormat !== "auto" ? chat.outputFormat : null),
+                      chartType: firstChart,
+                      chartImages,
+                    });
+                  }, `Could not export ${fmt.toUpperCase()}`)}
                 >
                   {fmt.toUpperCase()}
                 </button>
@@ -516,7 +540,15 @@ export function Agent({ selected, onSelect, chat, readOnly, focusToken, pendingA
             </div>
           )}
           {canvasBlocks.length > 0 ? (
-            <UiBlockRenderer blocks={canvasBlocks} onAsk={canAsk ? (q) => prefill(q) : undefined} />
+            <UiBlockRenderer
+              blocks={canvasBlocks}
+              proposal={(pickedTurn as (typeof pickedTurn & { output_proposal?: OutputProposal | null }) | null)?.output_proposal ?? null}
+              selectedFormat={canvasFormat ?? undefined}
+              chartOverrides={canvasCharts}
+              onSelectFormat={(fmt) => setCanvasFormat(fmt)}
+              onChartChange={(id, chartType) => setCanvasCharts((prev) => ({ ...prev, [id]: chartType }))}
+              onAsk={canAsk ? (q) => prefill(q) : undefined}
+            />
           ) : (
             <p className="ag-lead">Pin a table, scenario lens, action card, or mini-app from the conversation to inspect and export it here.</p>
           )}

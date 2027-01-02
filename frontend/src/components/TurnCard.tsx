@@ -11,6 +11,7 @@ import { ReportFigure, ReportVotes } from "./ReportFigure";
 import { apiMessage } from "../lib/apiError";
 import { useLiveNames } from "../lib/liveNames";
 import { GAP } from "../lib/gap";
+import { rasterizeDashboardBlocks, UiBlockRenderer, type OutputProposal, type UiBlock } from "../features/agent/UiBlockRenderer";
 
 type Row = Record<string, unknown>;
 const ROWS_SHOWN = 10;
@@ -398,7 +399,15 @@ const FILE_BUTTONS: { fmt: TurnFileFormat; label: string }[] = [
   { fmt: "pdf", label: "PDF (.pdf)" },
 ];
 
-function ShareBar({ turn }: { turn: AgentTurn }) {
+function ShareBar({
+  turn,
+  selectedFormat = null,
+  chartOverrides = {},
+}: {
+  turn: AgentTurn;
+  selectedFormat?: string | null;
+  chartOverrides?: Record<string, string>;
+}) {
   const [exporting, setExporting] = useState<TurnFileFormat | null>(null);
   const [exportErr, setExportErr] = useState<string | null>(null);
 
@@ -423,7 +432,14 @@ function ShareBar({ turn }: { turn: AgentTurn }) {
     setExportErr(null);
     setExporting(fmt);
     try {
-      await downloadTurnFile(await toShare(), fmt);
+      const uiBlocks = ((turn as AgentTurn & { ui_blocks?: UiBlock[] }).ui_blocks) ?? [];
+      const chartImages = await rasterizeDashboardBlocks(uiBlocks, chartOverrides);
+      const firstChart = Object.values(chartOverrides)[0] ?? null;
+      await downloadTurnFile(await toShare(), fmt, undefined, {
+        outputFormat: selectedFormat,
+        chartType: firstChart,
+        chartImages,
+      });
     } catch (e) {
       setExportErr(apiMessage(e));
     } finally {
@@ -468,11 +484,26 @@ function ShareBar({ turn }: { turn: AgentTurn }) {
 
 /** One answered turn of the pinned Ask ARP panel: what came back by route, and which route the router took and why. */
 export function TurnCard({ turn }: { turn: AgentTurn }) {
+  const uiBlocks = (turn as AgentTurn & { ui_blocks?: UiBlock[] }).ui_blocks ?? [];
+  const proposal = (turn as AgentTurn & { output_proposal?: OutputProposal | null }).output_proposal ?? null;
+  const [selectedFormat, setSelectedFormat] = useState<string | null>(proposal?.selected_format ?? null);
+  const [chartOverrides, setChartOverrides] = useState<Record<string, string>>({});
+
   return (
     <div className="ask-card">
       {turn.skill && <p className="ask-skill-badge" data-skill={turn.skill}>{`Skill: ${turn.skill}`}</p>}
       <TurnBody turn={turn} />
-      <ShareBar turn={turn} />
+      {(uiBlocks.length > 0 || proposal) && (
+        <UiBlockRenderer
+          blocks={uiBlocks}
+          proposal={proposal}
+          selectedFormat={selectedFormat ?? undefined}
+          chartOverrides={chartOverrides}
+          onSelectFormat={(fmt) => setSelectedFormat(fmt)}
+          onChartChange={(id, chartType) => setChartOverrides((prev) => ({ ...prev, [id]: chartType }))}
+        />
+      )}
+      <ShareBar turn={turn} selectedFormat={selectedFormat} chartOverrides={chartOverrides} />
       <details className="help-text">
         <summary>Why this answer</summary>
         <p>{`Route: ${turn.route}`}</p>

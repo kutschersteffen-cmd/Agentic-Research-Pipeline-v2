@@ -2207,6 +2207,18 @@
       "title": "Narrative Unverified",
       "type": "array"
      },
+     "output_proposal": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Output Proposal"
+     },
      "plan_id": {
       "anyOf": [
        {
@@ -3218,6 +3230,28 @@
       ],
       "title": "Capability"
      },
+     "chart_images": {
+      "default": [],
+      "items": {
+       "additionalProperties": {
+        "type": "string"
+       },
+       "type": "object"
+      },
+      "title": "Chart Images",
+      "type": "array"
+     },
+     "chart_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Chart Type"
+     },
      "checked": {
       "default": true,
       "title": "Checked",
@@ -3249,6 +3283,17 @@
       },
       "title": "Narrative Unverified",
       "type": "array"
+     },
+     "output_format": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Output Format"
      },
      "question": {
       "minLength": 1,
@@ -98483,6 +98528,30 @@
      }
     },
     "summary": "Inbox",
+    "tags": [
+     "agent"
+    ]
+   }
+  },
+  "/api/agent/output-formats": {
+   "get": {
+    "description": "Canonical ARP Agent output formats, section templates, deck presets, and ARP dashboard chart catalog.",
+    "operationId": "list_output_formats_api_agent_output_formats_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response List Output Formats Api Agent Output Formats Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "List Output Formats",
     "tags": [
      "agent"
     ]

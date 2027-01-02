@@ -431,6 +431,7 @@ class AgentTurn(BaseModel):
     proposal: proposals.ChangeProposal | None = None  # an `act` turn: the change ARP prepared
     assignment: Assignment | None = None  # a finished `assignment` turn: what it was about and who decided on it
     ui_blocks: list[dict[str, Any]] = []  # Tier 1-3 Generative UI blocks & inline Kinetic Action cards
+    output_proposal: dict[str, Any] | None = None  # Agent-proposed format, dashboard chart & selectable alternatives
     tainted: bool = False  # True when untrusted document text entered the turn (upgrades 1-click writes to 2-click)
 
 
@@ -722,19 +723,31 @@ def _prepare_kinetic_action(args: dict[str, Any] | None, question: str, principa
 
 
 def _new_turn(req: AgentTurnRequest, routing: TurnRouting, skill: Skill | None, outcome: dict[str, Any]) -> dict:
-    from arp.agent import deliverables
+    from arp.agent import deliverables, output_formats
 
     turn_id = str(uuid.uuid4())
     route = "read" if routing.route == "answer" else routing.route  # an answer before any read is a failed read turn
     fields = {"capability": routing.capability if route == "read" else None, **outcome}  # a loop outcome names its own
     tainted = _is_tainted(fields)
+    proposal = None
+    if fields.get("status") == "done":
+        proposal = output_formats.propose_output(
+            req.question,
+            context=req.context.model_dump(mode="json") if req.context else None,
+            capability=fields.get("capability"),
+            result=fields.get("result"),
+        )
     raw_blocks = list(fields.get("ui_blocks") or [])
     if not raw_blocks and fields.get("status") == "done" and fields.get("result") is not None:
         raw_blocks = [
             b.model_dump(mode="json")
-            for b in deliverables.build_ui_blocks({"question": req.question, "result": fields.get("result"), "narrative": fields.get("narrative")})
+            for b in deliverables.build_ui_blocks(
+                {"question": req.question, "capability": fields.get("capability"), "result": fields.get("result"), "narrative": fields.get("narrative")},
+                proposal=proposal,
+            )
         ]
     fields["ui_blocks"] = _apply_taint_policy(raw_blocks, tainted)
+    fields["output_proposal"] = proposal
     fields["tainted"] = tainted
     return AgentTurn(
         turn_id=turn_id, thread_id=req.thread_id or turn_id, route=route, question=req.question,
@@ -1063,4 +1076,7 @@ class TurnExportRequest(BaseModel):
     earlier_reads: list[EarlierRead] = []
     records: Annotated[list[CompanyRecord], Field(max_length=MOST_COMPANIES)] = []  # what the Proxy Desk shows about each company
     assignment: Assignment | None = None
+    output_format: str | None = None
+    chart_type: str | None = None
+    chart_images: list[dict[str, str]] = []
     allow_blocked: bool = False

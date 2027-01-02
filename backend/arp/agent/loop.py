@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import re
 import time
 import uuid
 from collections.abc import Callable
@@ -18,7 +17,7 @@ from typing import Any
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
-from arp.agent import answer_check, company_answer, counted, sandbox, vote_answer, vote_summary
+from arp.agent import answer_check, company_answer, counted, output_formats, sandbox, vote_answer, vote_summary
 from arp.agent.explorations import ExplorationStore
 from arp.agent.quant_loop import (
     _DISCLOSURE_REWRITE_SYSTEM,
@@ -49,7 +48,20 @@ MODEL_TIMEOUT_S = 120
 SHOWN_ITEMS = 30  # of every top-level list of a read the model sees
 SHOWN_BYTES = 16_384
 NO_DATA = "no data was read for this answer"
-_BRIEF = re.compile(r"\[Output format:\s*Executive Brief\]\s*$", re.IGNORECASE)
+_PROSE_FORMATS = frozenset({
+    "executive_brief",
+    "voting_executive_summary",
+    "issuer_dossier",
+    "vote_rationale",
+    "rfp_answer",
+    "client_voice_report",
+    "deck_storyline",
+})
+
+
+def _needs_prose_format(question: str) -> bool:
+    spec = output_formats.parse_explicit_format(question)
+    return spec is not None and spec.id in _PROSE_FORMATS
 
 
 @dataclass
@@ -132,6 +144,9 @@ def _step_system(ask: Ask, reads: list[dict[str, Any]]) -> str:
     votes = [r for r in reads if r["capability"] in vote_summary.SUMMARY_CAPABILITIES]
     if votes and isinstance(votes[-1]["result"], dict):
         system += "\n\n" + vote_summary.rules(ask.question, votes[-1]["result"])
+    explicit = output_formats.parse_explicit_format(ask.question)
+    if explicit is not None and not (votes and explicit.id == "voting_executive_summary"):
+        system += "\n\n" + output_formats.prompt_rules(explicit, vote_summary.language(ask.question))
     return system
 
 
@@ -277,7 +292,7 @@ async def run(first: TurnRouting, ask: Ask) -> dict[str, Any]:
             retried = True
         else:
             error = None
-            more = routing.then_continue or _BRIEF.search(ask.question) is not None or _found_nothing(reads)
+            more = routing.then_continue or _needs_prose_format(ask.question) or _found_nothing(reads)
             if calls >= MAX_STEPS:
                 return _done(reads, _nothing_held(ask, reads) or (f"Incomplete: step limit reached ({MAX_STEPS})" if more else None))
             if not more and len(reads) == 1:  # one table answers; a question that took several reads gets words too

@@ -20,23 +20,29 @@ export type AskPage = { label: string; kind: AskKind; context: TurnContext };
 export type OutputFormatId =
   | "auto"
   | "executive_brief"
-  | "portfolio_table"
+  | "voting_executive_summary"
   | "issuer_dossier"
+  | "portfolio_table"
   | "vote_rationale"
   | "rfp_answer"
-  | "data_extract";
+  | "client_voice_report"
+  | "data_extract"
+  | "deck_storyline";
 
 export const OUTPUT_FORMATS: readonly { id: OutputFormatId; label: string }[] = [
-  { id: "auto", label: "Format: Auto" },
+  { id: "auto", label: "Format: Auto (Agent proposes)" },
   { id: "executive_brief", label: "Executive Brief" },
-  { id: "portfolio_table", label: "Portfolio Table" },
+  { id: "voting_executive_summary", label: "Voting Executive Summary" },
   { id: "issuer_dossier", label: "Issuer Dossier" },
+  { id: "portfolio_table", label: "Portfolio Table" },
   { id: "vote_rationale", label: "Vote Rationale" },
   { id: "rfp_answer", label: "RFP / Client Answer" },
+  { id: "client_voice_report", label: "Client VOICE Report" },
   { id: "data_extract", label: "Data Extract" },
+  { id: "deck_storyline", label: "Deck Storyline" },
 ] as const;
 
-/** Attach an explicit output format directive when the user selects one of the 6 canonical formats. */
+/** Attach an explicit output format directive when the user selects one of the canonical formats. */
 export function formatQuestion(question: string, format: OutputFormatId): string {
   const trimmed = question.trim();
   if (!trimmed || format === "auto") return trimmed;

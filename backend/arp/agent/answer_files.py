@@ -311,6 +311,12 @@ def render_turn_pptx(payload: dict[str, Any]) -> bytes:
         if len(rows) > _SLIDE_ROWS:
             note_under(slide, shown_of(_SLIDE_ROWS, len(rows), say))
 
+    from arp.agent.deliverables import decode_chart_images
+
+    for chart_title, chart_type, png_bytes in decode_chart_images(payload):
+        slide = table_only_slide(f"{chart_title} ({chart_type})")
+        slide.shapes.add_picture(io.BytesIO(png_bytes), Inches(0.8), Inches(1.5), width=Inches(11.7))
+
     add_to_slides(payload, table_only_slide, _write)
     buf = io.BytesIO()
     prs.save(buf)
@@ -355,6 +361,7 @@ def render_answer(fmt: FileFormat, payload: dict[str, Any], *, allow_blocked: bo
         return render_turn_xlsx(payload)
     if fmt == "pptx":
         return render_turn_pptx(payload)
+    from arp.agent.deliverables import inject_chart_images_html
     from arp.reporting import browser  # reporting extra, imported when a PDF is asked for
 
-    return browser.print_a4_pdf(answer_html(payload, company_names(payload.get("result")), scan))
+    return browser.print_a4_pdf(inject_chart_images_html(answer_html(payload, company_names(payload.get("result")), scan), payload))

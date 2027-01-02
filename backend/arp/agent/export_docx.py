@@ -219,6 +219,9 @@ def render_turn_docx(payload: dict[str, Any], *, allow_blocked: bool = False) ->
 
     doc = new_document()
     clean_q, fmt_label = clean_question(payload)
+    from arp.agent.deliverables import decode_chart_images, format_badge_label
+
+    fmt_label = format_badge_label(payload) or fmt_label
 
     eyebrow = doc.add_paragraph()
     eyebrow.paragraph_format.space_after = Pt(2)
@@ -252,6 +255,11 @@ def render_turn_docx(payload: dict[str, Any], *, allow_blocked: bool = False) ->
     _add_kpi_strip(doc, figures)
     if narrative_text(payload):
         _add_markdown_body(doc, narrative_text(payload), charts_of(result))
+    for chart_title, chart_type, png_bytes in decode_chart_images(payload):
+        add_heading(doc, f"{chart_title} ({chart_type})")
+        pic_p = doc.add_paragraph()
+        pic_p.paragraph_format.space_after = Pt(6)
+        pic_p.add_run().add_picture(io.BytesIO(png_bytes), width=Inches(6.5))
     for title, rows in tables:
         _add_data_table(doc, title, rows, say)
     add_to_docx(doc, payload, lambda text: add_heading(doc, text), lambda rows: add_cells(doc, rows))

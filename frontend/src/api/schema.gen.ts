@@ -300,6 +300,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/agent/output-formats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Output Formats
+         * @description Canonical ARP Agent output formats, section templates, deck presets, and ARP dashboard chart catalog.
+         */
+        get: operations["list_output_formats_api_agent_output_formats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/agent/presentations": {
         parameters: {
             query?: never;
@@ -19007,6 +19027,10 @@ export interface components {
              * @default []
              */
             narrative_unverified: number[];
+            /** Output Proposal */
+            output_proposal?: {
+                [key: string]: unknown;
+            } | null;
             /** Plan Id */
             plan_id?: string | null;
             proposal?: components["schemas"]["ChangeProposal"] | null;
@@ -19348,6 +19372,15 @@ export interface components {
             /** Capability */
             capability?: string | null;
             /**
+             * Chart Images
+             * @default []
+             */
+            chart_images: {
+                [key: string]: string;
+            }[];
+            /** Chart Type */
+            chart_type?: string | null;
+            /**
              * Checked
              * @default true
              */
@@ -19364,6 +19397,8 @@ export interface components {
              * @default []
              */
             narrative_unverified: number[];
+            /** Output Format */
+            output_format?: string | null;
             /** Question */
             question: string;
             /** Reason */
@@ -52685,6 +52720,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InboxRow"][];
+                };
+            };
+        };
+    };
+    list_output_formats_api_agent_output_formats_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };

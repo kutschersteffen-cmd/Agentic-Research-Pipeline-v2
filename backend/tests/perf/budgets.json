@@ -14,6 +14,10 @@
     "flat": true,
     "max_sql": 4
   },
+  "GET /api/agent/output-formats": {
+    "flat": true,
+    "max_sql": 0
+  },
   "GET /api/agent/presentations": {
     "flat": true,
     "max_sql": 1

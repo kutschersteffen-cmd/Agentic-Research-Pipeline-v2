@@ -17,9 +17,10 @@ import { DisclosureNote, ExportMenu } from "./ExportMenu";
 import { Icon } from "../../components/Icon";
 import { AnswerVotes, LiveCompanies } from "../stewardiq";
 import { StepsLine } from "./StepsLine";
+import { formatQuestion, type OutputFormatId } from "../../lib/askContext";
 import { LiveNames, valuesIn, type ShowNamesOf } from "../../lib/liveNames";
 import { ProvenanceBar, type ProvenanceSummary } from "./ProvenanceBar";
-import { UiBlockRenderer, type UiBlock } from "./UiBlockRenderer";
+import { UiBlockRenderer, type OutputProposal, type UiBlock } from "./UiBlockRenderer";
 
 /** Where an answer can go next: a presentation or a research plan about the same question. */
 export type NextStep = { mode: "Present" | "Plan"; question: string; explorationId?: string; turnId?: string };
@@ -191,6 +192,7 @@ function ReadAnswer({ turn: t, canAsk, onCite, onNext, onRetry, onPin }: { turn:
   const left = !unverified.some((n) => narrative?.replace(/,/g, "").includes(String(n))); // answers stored before 28 December 2026 still hold them
   const lastProv = (reads[reads.length - 1]?.result as { provenance?: ProvenanceSummary } | undefined)?.provenance;
   const uiBlocks = (t as AgentTurn & { ui_blocks?: UiBlock[] }).ui_blocks ?? [];
+  const outputProposal = (t as AgentTurn & { output_proposal?: OutputProposal | null }).output_proposal ?? null;
   const tainted = Boolean((t as AgentTurn & { tainted?: boolean }).tainted);
   return (
     <>
@@ -199,7 +201,15 @@ function ReadAnswer({ turn: t, canAsk, onCite, onNext, onRetry, onPin }: { turn:
       <DisclosureNote turn={t} />
       {tainted && <p className="ag-action-warn" role="status">! External document text read in this turn; write actions require 2-click inspection.</p>}
       <ProvenanceBar provenance={lastProv} />
-      {uiBlocks.length > 0 && <UiBlockRenderer blocks={uiBlocks} onAsk={canAsk ? onRetry : undefined} onPin={onPin} />}
+      {(uiBlocks.length > 0 || outputProposal) && (
+        <UiBlockRenderer
+          blocks={uiBlocks}
+          proposal={outputProposal}
+          onApplyFormat={canAsk ? (fmtId) => onRetry(formatQuestion(cleanQuestion(t.question).text, fmtId as OutputFormatId)) : undefined}
+          onAsk={canAsk ? onRetry : undefined}
+          onPin={onPin}
+        />
+      )}
       {reads.map((r, i) => {
         const figure = figures[i];
         const formulas = unsaidFormulas(r.result, narrative ?? "").map((f) => <p key={f} className="ag-fig-note">{f}</p>);
@@ -381,5 +391,5 @@ export const turnOfExploration = (e: Exploration): AgentTurn => ({
   turn_id: e.id, thread_id: "", route: "code", question: e.question, standalone_question: e.question, reason: "", status: "done", capability: null,
   result: e.result, narrative: e.narrative, narrative_unverified: e.narrative_unverified, error: e.error, exploration_id: e.id, plan_id: null,
   desk_chat_id: null, desk_turn_id: null, refine_turn_id: null, skill: null, earlier_reads: [], steps: [], choice: null, proposal: null, assignment: null,
-  ui_blocks: [], tainted: false,
+  ui_blocks: [], output_proposal: null, tainted: false,
 });

@@ -348,4 +348,113 @@ describe("Agent OS Frontend Components (AC-11)", () => {
     );
     expect(createObjectURL).toHaveBeenCalled();
   });
+
+  it("renders OutputProposalBar, ARP Dashboard chart switcher, OpenUI blocks, and native RFP/Reports handoff links", () => {
+    const onSelectFormat = vi.fn();
+    const onApplyFormat = vi.fn();
+    const onChartChange = vi.fn();
+    const blocks: UiBlock[] = [
+      {
+        block_id: "dash-1",
+        tier: 1,
+        kind: "dashboard_chart",
+        title: "Votes Against Management",
+        data: {
+          proposed_chart: "ranking",
+          selected_chart: "ranking",
+          allowed_charts: ["ranking", "bar", "lollipop", "table"],
+          figure: {
+            title: "Votes Against Management",
+            rows: [
+              { key: "0-Alphabet", label: "ALPHABET INC.", values: [6] },
+              { key: "1-Meta", label: "META PLATFORMS, INC.", values: [6] },
+            ],
+            series: [{ name: "Against Management", color: 0 }],
+            ordered: false,
+            overTime: false,
+            additive: true,
+            compared: false,
+          },
+          rows: [
+            { issuer: "ALPHABET INC.", against: 6 },
+            { issuer: "META PLATFORMS, INC.", against: 6 },
+          ],
+        },
+      },
+      {
+        block_id: "co-1",
+        tier: 1,
+        kind: "callout",
+        title: "Stored Rationale Coverage",
+        data: { tone: "amber", text: "13 votes have no stored rationale in Form N-PX." },
+      },
+      {
+        block_id: "tl-1",
+        tier: 1,
+        kind: "timeline",
+        title: "Chronology",
+        data: { items: [{ date: "2026-06-05", title: "Alphabet AGM", detail: "against" }] },
+      },
+      {
+        block_id: "tb-1",
+        tier: 1,
+        kind: "tabs",
+        title: "Views",
+        data: { tabs: [{ label: "Summary", content: "Summary content" }, { label: "Detail", content: "Detail content" }] },
+      },
+      {
+        block_id: "ac-1",
+        tier: 1,
+        kind: "accordion",
+        title: "Caveats",
+        data: { items: [{ title: "N-PX Scope", content: "Public index fund filings" }] },
+      },
+    ];
+
+    render(
+      <UiBlockRenderer
+        blocks={blocks}
+        proposal={{
+          proposed_format: "voting_executive_summary",
+          selected_format: "voting_executive_summary",
+          format_label: "Voting Executive Summary",
+          disclosure_mode: "internal",
+          deck_preset: { profile: "committee", purpose: "review", detail: "balanced", max_slides: 10 },
+          alternatives: [
+            { id: "voting_executive_summary", label: "Voting Executive Summary", recommended: true },
+            { id: "rfp_answer", label: "RFP / Client Answer" },
+            { id: "deck_storyline", label: "Deck Storyline" },
+          ],
+        }}
+        onSelectFormat={onSelectFormat}
+        onApplyFormat={onApplyFormat}
+        onChartChange={onChartChange}
+      />,
+    );
+
+    // Proposal bar & dashboard chart both render their agent proposal badges + native Standard Reports handoff
+    expect(screen.getAllByText(/Agent proposal:/).length).toBe(2);
+    expect(screen.getByRole("link", { name: "Open Standard Reports" }).getAttribute("href")).toBe("#/agent?mode=reports");
+
+    // User switches output format -> RFP Answer shows Open RFP UI + Re-format button
+    fireEvent.change(screen.getByLabelText("Switch output format"), { target: { value: "rfp_answer" } });
+    expect(onSelectFormat).toHaveBeenCalledWith("rfp_answer");
+    expect(screen.getByRole("link", { name: "Open RFP UI" }).getAttribute("href")).toBe("#/agent?mode=rfp");
+    fireEvent.click(screen.getByRole("button", { name: "Re-format answer" }));
+    expect(onApplyFormat).toHaveBeenCalledWith("rfp_answer");
+
+    // User switches ARP dashboard chart from Ranking -> Bars -> Table
+    fireEvent.click(screen.getByRole("button", { name: "Bars" }));
+    expect(onChartChange).toHaveBeenCalledWith("dash-1", "bar");
+    fireEvent.click(screen.getByRole("button", { name: "Table" }));
+    expect(onChartChange).toHaveBeenCalledWith("dash-1", "table");
+
+    // OpenUI blocks (callout, timeline, tabs, accordion)
+    expect(screen.getByText(/13 votes have no stored rationale/)).toBeTruthy();
+    expect(screen.getByText("Alphabet AGM")).toBeTruthy();
+    expect(screen.getByText("Summary content")).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Detail" }));
+    expect(screen.getByText("Detail content")).toBeTruthy();
+    expect(screen.getByText("N-PX Scope")).toBeTruthy();
+  });
 });

@@ -188,3 +188,79 @@
 .ag-miniapp-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
 .ag-pin-btn { margin-top: 4px; font-size: var(--text-control); }
 .ag-board-actions { margin-bottom: 8px; }
+
+.ag-proposal-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--r-sm);
+  background: var(--bg-soft, var(--bg));
+  font-size: 13px;
+}
+
+.ag-proposal-meta, .ag-proposal-controls, .ag-chart-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.ag-proposal-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--panel-border);
+  background: var(--bg);
+  color: var(--text);
+}
+
+.ag-pill-amber {
+  border-color: var(--warn, #d97706);
+  color: var(--warn, #d97706);
+}
+
+.ag-proposal-hint { color: var(--muted); font-size: 12px; }
+.ag-proposal-controls select {
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--field-border);
+  border-radius: var(--r-sm);
+  background: var(--field-fill);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.ag-callout-amber { border-left: 3px solid var(--warn, #d97706); }
+.ag-callout-info { border-left: 3px solid var(--arp-btn); }
+
+.ag-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ag-timeline li {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  gap: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--panel-border);
+}
+
+.ag-timeline li:last-child { border-bottom: 0; padding-bottom: 0; }
+.ag-tl-date { color: var(--muted); font-size: 12px; }
+
+.ag-accordion { display: flex; flex-direction: column; gap: 6px; }
+.ag-acc-item {
+  border: 1px solid var(--panel-border);
+  border-radius: var(--r-sm);
+  padding: 6px 10px;
+  background: var(--bg);
+}
+.ag-acc-item summary { cursor: pointer; font-weight: 600; font-size: 13px; color: var(--text); }

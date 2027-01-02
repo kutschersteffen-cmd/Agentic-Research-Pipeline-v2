@@ -292,8 +292,26 @@ export async function copyTurnToClipboard(shared: TurnFile): Promise<"rich" | "t
   return "text";
 }
 
+export interface TurnChartImage {
+  title: string;
+  chart_type: string;
+  png_base64: string;
+}
+
+export interface TurnExportOverrides {
+  outputFormat?: string | null;
+  chartType?: string | null;
+  chartImages?: TurnChartImage[];
+}
+
 /** Posts the turn to an export route and saves the file under `name` (the server's own file name is not used). */
-async function saveTurnFile(url: string, name: string, turn: TurnFile, records?: unknown[]): Promise<void> {
+async function saveTurnFile(
+  url: string,
+  name: string,
+  turn: TurnFile,
+  records?: unknown[],
+  overrides?: TurnExportOverrides,
+): Promise<void> {
   const { blob } = await fetchFile(`${API_BASE}${url}`, {
     question: turn.question,
     route: turn.route,
@@ -308,6 +326,9 @@ async function saveTurnFile(url: string, name: string, turn: TurnFile, records?:
     earlier_reads: (turn.earlier_reads ?? []).map((r) => (turn.assignment ? r : { ...r, result: plainResult(r.result) })),
     ...(records && { records }),
     assignment: turn.assignment ?? null,
+    ...(overrides?.outputFormat ? { output_format: overrides.outputFormat } : {}),
+    ...(overrides?.chartType ? { chart_type: overrides.chartType } : {}),
+    ...(overrides?.chartImages?.length ? { chart_images: overrides.chartImages } : {}),
   });
   saveBlob(blob, name);
 }
@@ -318,8 +339,19 @@ const exportPathFor = (fmt: TurnFileFormat) =>
   LEGACY_EXPORT_FORMATS.has(fmt) ? `/api/agent/turns/export/${fmt}` : `/api/agent/turns/deliverable/${fmt}`;
 
 /** Download the answer in any supported deliverable format from the backend (spec answer-export + agent-os). */
-export const downloadTurnFile = (turn: TurnFile, fmt: TurnFileFormat, records?: unknown[]) =>
-  saveTurnFile(exportPathFor(fmt), `arp-${fmt === "docx" ? "brief" : "answer"}-${turn.turn_id.slice(0, 8)}.${fmt}`, turn, records);
+export const downloadTurnFile = (
+  turn: TurnFile,
+  fmt: TurnFileFormat,
+  records?: unknown[],
+  overrides?: TurnExportOverrides,
+) =>
+  saveTurnFile(
+    exportPathFor(fmt),
+    `arp-${fmt === "docx" ? "brief" : "answer"}-${turn.turn_id.slice(0, 8)}.${fmt}`,
+    turn,
+    records,
+    overrides,
+  );
 
 /** Download any table through the answer export: `question` is its title, each row a record with the same keys. */
 export async function downloadRows(question: string, rows: Row[], name: string, fmt: TurnFileFormat): Promise<void> {

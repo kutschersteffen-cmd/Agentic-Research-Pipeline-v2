@@ -41,3 +41,11 @@ def export_turn(fmt: LegacyFileFormat, req: TurnExportRequest, _principal: Princ
 def export_turn_deliverable(fmt: FileFormat, req: TurnExportRequest, _principal: Principal = Depends(current_user)) -> Response:
     """Universal 8-format deliverable export (docx, xlsx, pptx, pdf, md, html, csv, json) with disclosure guard."""
     return _export_response(fmt, req)
+
+
+@router.get("/output-formats")
+def list_output_formats(_principal: Principal = Depends(current_user)) -> dict:
+    """Canonical ARP Agent output formats, section templates, deck presets, and ARP dashboard chart catalog."""
+    from arp.agent import output_formats
+
+    return output_formats.catalog_payload()
