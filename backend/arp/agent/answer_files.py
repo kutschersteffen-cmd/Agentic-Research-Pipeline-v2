@@ -36,7 +36,15 @@ from arp.agent.answer_export import (
 from arp.agent.answer_records import add_to_slides, add_to_workbook
 from arp.agent.answer_words import Say, in_question_language, words_of
 from arp.agent.assignment_tables import with_analysis_tables
-from arp.agent.file_style import INK, INK_2, LINE, OFFICE_FONT, column_shares, mark_png, number_columns, rgb
+from arp.agent.file_style import (
+    LINE,
+    DocumentTheme,
+    column_shares,
+    mark_png,
+    number_columns,
+    resolve_theme,
+    rgb,
+)
 from arp.core.errors import NotConfigured
 from arp.db.strata_dataset import shown_ids
 
@@ -47,6 +55,7 @@ _SLIDE_ROWS = 12
 _SLIDE_COLS = 6
 _SLIDE_TEXT_LINES = 12
 _HAIRLINE = Border(bottom=Side(style="thin", color=rgb(LINE)))
+_NON_SUMMABLE_COL = re.compile(r"(?:^|_|\s)(?:id|year|jahr|pct|percent|quote|ratio|rate|score|rank|intensity|waci)(?:$|_|\s|%)", re.IGNORECASE)
 _PPTX_MISSING = "PowerPoint export needs the reporting extra: pip install 'arp[reporting]'"
 
 
@@ -73,18 +82,33 @@ def set_cell(ws, row: int, col: int, value: Any) -> None:
         cell.number_format = "#,##0.00" if abs(value) >= 1 or value == 0 else "General"  # a fraction keeps its digits
 
 
-def _font(*, size: int = 10, bold: bool = False, color: str = INK) -> Font:
-    return Font(name=OFFICE_FONT, size=size, bold=bold, color=rgb(color))
+def _font(*, size: int = 10, bold: bool = False, color: str | None = None, theme: DocumentTheme | None = None) -> Font:
+    active = theme or resolve_theme()
+    return Font(name=active.office_font, size=size, bold=bold, color=rgb(color or active.ink))
 
 
-def _write(paragraph, text: str, size, *, bold: bool = False, color: str = INK) -> None:
+def _hairline(theme: DocumentTheme | None = None) -> Border:
+    active = theme or resolve_theme()
+    return Border(bottom=Side(style="thin", color=rgb(active.line)))
+
+
+def _write(
+    paragraph,
+    text: str,
+    size,
+    *,
+    bold: bool = False,
+    color: str | None = None,
+    theme: DocumentTheme | None = None,
+) -> None:
     """The text in one run with its own font (a paragraph-level font is ignored by PowerPoint)."""
     from pptx.dml.color import RGBColor
 
+    active = theme or resolve_theme()
     run = paragraph.add_run()
     run.text = xml_safe(text)
-    run.font.size, run.font.bold, run.font.name = size, bold, OFFICE_FONT
-    run.font.color.rgb = RGBColor.from_string(rgb(color))
+    run.font.size, run.font.bold, run.font.name = size, bold, active.office_font
+    run.font.color.rgb = RGBColor.from_string(rgb(color or active.ink))
 
 
 def _text_beside_charts(payload: dict[str, Any], charts: dict[str, Any]) -> list[str]:
@@ -135,26 +159,69 @@ def _fit_page(ws) -> None:
     ws.sheet_properties.pageSetUpPr.fitToPage = True
 
 
-def add_sheet(wb: Workbook, title: str, header: list[str], rows: list[list[Any]]):
+def _append_formula_totals(ws, header: list[str], rows: list[list[Any]], theme: DocumentTheme) -> None:
+    """Append a bold Total row using real live Excel `=SUM(...)` formulas on summable numeric columns."""
+    if len(rows) < 2 or len(header) < 2:
+        return
+    summable_cols: list[int] = []
+    for j in range(2, len(header) + 1):
+        col_name = str(header[j - 1] or "")
+        if _NON_SUMMABLE_COL.search(col_name):
+            continue
+        col_vals = [r[j - 1] for r in rows if j - 1 < len(r) and r[j - 1] is not None]
+        if col_vals and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in col_vals):
+            summable_cols.append(j)
+    if not summable_cols:
+        return
+    total_row = len(rows) + 2
+    border = Border(top=Side(style="thin", color=rgb(theme.ink_2)), bottom=Side(style="double", color=rgb(theme.ink)))
+    lbl = ws.cell(row=total_row, column=1, value="Total")
+    lbl.font, lbl.border = _font(bold=True, theme=theme), border
+    for j in range(2, len(header) + 1):
+        cell = ws.cell(row=total_row, column=j)
+        if j in summable_cols:
+            col_let = get_column_letter(j)
+            cell.value = f"=SUM({col_let}2:{col_let}{len(rows) + 1})"
+            cell.alignment = Alignment(horizontal="right", vertical="top")
+            if any(isinstance(r[j - 1], float) for r in rows if j - 1 < len(r)):
+                cell.number_format = "#,##0.00"
+        cell.font, cell.border = _font(bold=True, theme=theme), border
+
+
+def add_sheet(
+    wb: Workbook,
+    title: str,
+    header: list[str],
+    rows: list[list[Any]],
+    *,
+    theme: DocumentTheme | None = None,
+    add_totals: bool = False,
+):
+    active = theme or resolve_theme()
+    line_border = _hairline(active)
     ws = wb.create_sheet(_sheet_name(title, set(wb.sheetnames)))
     for i, row in enumerate([header, *rows], 1):
         for j, value in enumerate(row, 1):
             set_cell(ws, i, j, value)
     ws.sheet_view.showGridLines = False
     for j, values in enumerate(zip(header, *rows, strict=True), 1):
-        longest = max(len(str(v)) for v in values if v is not None)
+        longest = max((len(str(v)) for v in values if v is not None), default=1)
         ws.column_dimensions[get_column_letter(j)].width = min(longest * 1.1 + 3, _COLUMN_MAX)
         right = j > 1 and any(isinstance(v, (int, float)) for v in values)
         for cell in ws[get_column_letter(j)]:
-            cell.font, cell.border = _font(bold=cell.row == 1), _HAIRLINE
+            cell.font, cell.border = _font(bold=cell.row == 1, theme=active), line_border
             cell.alignment = Alignment(horizontal="right" if right else None, vertical="top", wrap_text=longest > _COLUMN_MAX)
+    if add_totals:
+        _append_formula_totals(ws, header, rows, active)
     ws.freeze_panes = "A2"
     _fit_page(ws)
     return ws
 
 
 def render_turn_xlsx(payload: dict[str, Any]) -> bytes:
-    """Sheet `Answer` (question, date, figures, narrative), one per chart with its table, then one per table with every row."""
+    """Sheet `Answer` (question, date, figures, narrative), charts, formula-backed data tables, and `Sources & Audit`."""
+    theme = resolve_theme(payload)
+    line_border = _hairline(theme)
     result, say = payload.get("result"), words_of(payload)
     charts = charts_of(result)
     wb = Workbook()
@@ -178,37 +245,55 @@ def render_turn_xlsx(payload: dict[str, Any]) -> bytes:
     heads = _headings(payload)
     first_text = 5 + len(answer_figures(result))
     for cell in ws["A"]:
-        cell.font = _font(bold=cell.value in heads)
+        cell.font = _font(bold=cell.value in heads, theme=theme)
         cell.alignment = Alignment(vertical="top", wrap_text=True)
     for label, value in ws.iter_rows(min_row=4, max_row=first_text - 2, max_col=2):
-        label.font, value.font = _font(color=INK_2), _font(bold=True)
-        label.border = value.border = _HAIRLINE
-    ws["A1"].font, ws["A2"].font = _font(size=16, bold=True), _font(color=INK_2)
+        label.font, value.font = _font(color=theme.ink_2, theme=theme), _font(bold=True, theme=theme)
+        label.border = value.border = line_border
+    ws["A1"].font, ws["A2"].font = _font(size=16, bold=True, theme=theme), _font(color=theme.ink_2, theme=theme)
     for heading, chart in charts.items():
-        add_to_sheet(add_sheet(wb, heading, chart["columns"], chart["rows"]), chart)
+        add_to_sheet(add_sheet(wb, heading, chart["columns"], chart["rows"], theme=theme), chart)
     for title, header, rows in _excel_tables(result, say):
-        add_sheet(wb, title, header, rows)
-    add_to_workbook(payload, partial(add_sheet, wb))
+        add_sheet(wb, title, header, rows, theme=theme, add_totals=True)
+    add_to_workbook(payload, partial(add_sheet, wb, theme=theme))
+    if payload.get("include_audit_sheet") or payload.get("document_theme") or payload.get("brand_tokens"):
+        audit_rows = [
+            ["Exported", today()],
+            ["Document theme", theme.name],
+            ["Output format", str(payload.get("output_format") or (payload.get("output_proposal") or {}).get("selected_format") or "executive_brief")],
+            ["Route / Capability", f"{payload.get('route') or 'read'} / {payload.get('capability') or '—'}"],
+            ["Skill", str(payload.get("skill") or "Auto")],
+            ["Unverified figures", str(len(payload.get("narrative_unverified") or []))],
+        ]
+        add_sheet(wb, "Sources & Audit", ["Field", "Value"], audit_rows, theme=theme)
     buf = io.BytesIO()
     wb.save(buf)
     return buf.getvalue()
 
 
-def _plain_grid(grid) -> None:
+def _plain_grid(grid, *, theme: DocumentTheme | None = None) -> None:
     """A PowerPoint table as the app draws one: no fill, a hairline under every row."""
     from pptx.oxml import parse_xml
     from pptx.oxml.ns import nsdecls
 
+    active = theme or resolve_theme()
     grid.table.first_row = grid.table.horz_banding = False
     grid._element.graphic.graphicData.tbl.tblPr.find("{*}tableStyleId").text = "{2D5ABB26-0587-4C30-8999-92F81FD0307C}"  # "No Style, No Grid"
     for row in grid.table.rows:
         for cell in row.cells:
             cell.margin_left = 0
             cell._tc.get_or_add_tcPr().append(parse_xml(
-                f'<a:lnB {nsdecls("a")} w="9525"><a:solidFill><a:srgbClr val="{rgb(LINE)}"/></a:solidFill></a:lnB>'))
+                f'<a:lnB {nsdecls("a")} w="9525"><a:solidFill><a:srgbClr val="{rgb(active.line)}"/></a:solidFill></a:lnB>'))
 
 
-def _add_text_slides(payload: dict[str, Any], figure_lines: list[str], narrative: list[str], new_slide: Callable[[str], Any]) -> None:
+def _add_text_slides(
+    payload: dict[str, Any],
+    figure_lines: list[str],
+    narrative: list[str],
+    new_slide: Callable[[str], Any],
+    *,
+    theme: DocumentTheme | None = None,
+) -> None:
     """The key figures and the narrative, on as many slides as they need."""
     from pptx.util import Inches, Pt
 
@@ -228,11 +313,11 @@ def _add_text_slides(payload: dict[str, Any], figure_lines: list[str], narrative
             paragraph = box.text_frame.paragraphs[0] if i == 0 else box.text_frame.add_paragraph()
             if line in heads:
                 paragraph.space_before = Pt(10)
-            _write(paragraph, line, size, bold=line in heads)
+            _write(paragraph, line, size, bold=line in heads, theme=theme)
 
 
-def render_turn_pptx(payload: dict[str, Any]) -> bytes:
-    """16:9 deck: title, `Key figures` (when there are figures or a narrative), then one native table per answer table."""
+def render_turn_pptx(payload: dict[str, Any], *, template_path: str | None = None) -> bytes:
+    """16:9 deck using variable brand tokens (or a corporate `.pptx` template): title, key figures, charts, and tables."""
     try:
         from pptx import Presentation
         from pptx.dml.color import RGBColor
@@ -242,6 +327,7 @@ def render_turn_pptx(payload: dict[str, Any]) -> bytes:
     except ImportError as exc:
         raise NotConfigured(_PPTX_MISSING) from exc
 
+    theme = resolve_theme(payload)
     result, say = payload.get("result"), words_of(payload)
     charts = charts_of(result)
     figures = answer_figures(result)
@@ -249,7 +335,7 @@ def render_turn_pptx(payload: dict[str, Any]) -> bytes:
     narrative = [line for line in _text_beside_charts(payload, charts) if line not in under_charts.values()]
     tables = paper_tables(result, company_names(result), say)[:MAX_TABLES]
 
-    prs = Presentation()
+    prs = Presentation(template_path) if template_path else Presentation()
     prs.slide_width, prs.slide_height = Emu(12192000), Emu(6858000)  # 16:9, 13.333 x 7.5 in
     # The default template is 4:3 with centred titles: every title is placed and written again.
     def title_of(slide, text: str, top: float, size: int, height: float) -> None:
@@ -258,7 +344,7 @@ def render_turn_pptx(payload: dict[str, Any]) -> bytes:
         frame.word_wrap, frame.vertical_anchor = True, MSO_ANCHOR.BOTTOM
         frame.margin_left = 0
         frame.paragraphs[0].alignment = PP_ALIGN.LEFT
-        _write(frame.paragraphs[0], text, Pt(size), bold=True)
+        _write(frame.paragraphs[0], text, Pt(size), bold=True, theme=theme)
 
     title_slide = prs.slides.add_slide(prs.slide_layouts[0])
     title_of(title_slide, clean_question(payload)[0], 1.6, 32, 2.4)
@@ -266,7 +352,8 @@ def render_turn_pptx(payload: dict[str, Any]) -> bytes:
     under.left, under.top, under.width, under.height = Inches(0.6), Inches(4.2), Inches(12.1), Inches(0.6)
     under.text_frame.margin_left = 0
     under.text_frame.paragraphs[0].alignment = PP_ALIGN.LEFT
-    _write(under.text_frame.paragraphs[0], f"{say('ARP answer')} · {today()}", Pt(14), color=INK_2)
+    subtitle = say("ARP answer") if theme.name == "arp_house" else say(theme.brand_label)
+    _write(under.text_frame.paragraphs[0], f"{subtitle} · {today()}", Pt(14), color=theme.ink_2, theme=theme)
     title_slide.shapes.add_picture(io.BytesIO(mark_png()), Inches(0.6), Inches(0.6), height=Inches(0.5))
 
     def table_only_slide(title: str):
@@ -274,16 +361,16 @@ def render_turn_pptx(payload: dict[str, Any]) -> bytes:
         title_of(slide, title, 0.4, 22, 0.8)
         rule = slide.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Inches(0.6), Inches(1.3), Inches(12.7), Inches(1.3))
         rule.shadow.inherit = False  # the template gives every line one
-        rule.line.color.rgb, rule.line.width = RGBColor.from_string(rgb(LINE)), Pt(0.75)
+        rule.line.color.rgb, rule.line.width = RGBColor.from_string(rgb(theme.line)), Pt(0.75)
         return slide
 
     def note_under(slide, text: str) -> None:
         note = slide.shapes.add_textbox(Inches(0.6), Inches(6.7), Inches(12.1), Inches(0.4))
         note.text_frame.word_wrap, note.text_frame.margin_left = True, 0
-        _write(note.text_frame.paragraphs[0], text, Pt(11), color=INK_2)
+        _write(note.text_frame.paragraphs[0], text, Pt(11), color=theme.ink_2, theme=theme)
 
     figure_lines = [f"{say(label)}: {format_value(key, value)}" for key, label, value in figures]
-    _add_text_slides(payload, figure_lines, narrative, table_only_slide)
+    _add_text_slides(payload, figure_lines, narrative, table_only_slide, theme=theme)
 
     for heading, chart in charts.items():
         slide, said = table_only_slide(heading), under_charts.get(heading)
@@ -297,7 +384,7 @@ def render_turn_pptx(payload: dict[str, Any]) -> bytes:
         shown = rows[:_SLIDE_ROWS]
         grid = slide.shapes.add_table(len(shown) + 1, len(cols), Inches(0.6), Inches(1.6), Inches(12.1), Inches(0.33) * (len(shown) + 1))
         cells = [[c if say(pretty(c)) == pretty(c) and not vote_reason(result) else say(pretty(c)) for c in cols]] + [[format_value(col, data.get(col)) for col in cols] for data in shown]
-        _plain_grid(grid)
+        _plain_grid(grid, theme=theme)
         numbers = number_columns(cells[1:])
         for column, share in zip(grid.table.columns, column_shares(cells), strict=True):
             column.width = int(Inches(12.1) * share)

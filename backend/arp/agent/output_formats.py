@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import asdict, dataclass
+from pathlib import Path
 from typing import Any, Literal
 
 from arp.agent.answer_export import answer_figures, answer_tables, company_names, format_value
@@ -505,8 +506,29 @@ def infer_format(
     return spec
 
 
-def prompt_rules(spec: OutputFormatSpec, lang: str = "English") -> str:
-    """System-prompt directive enforcing the universal 3-part Executive Summary backbone and format sections."""
+_EXEMPLARS_DIR = Path(__file__).parent / "exemplars"
+_MAX_EXEMPLAR_CHARS = 1800
+
+
+def load_exemplar(format_id: str, lang: str = "English") -> str | None:
+    """Load an optional gold-standard few-shot exemplar for `format_id` from `arp/agent/exemplars/`."""
+    safe_id = re.sub(r"[^a-z0-9_-]", "", format_id.casefold())
+    if not safe_id:
+        return None
+    lang_code = "de" if lang.casefold().startswith(("ger", "de")) else "en"
+    candidates = (
+        _EXEMPLARS_DIR / f"{safe_id}.{lang_code}.md",
+        _EXEMPLARS_DIR / f"{safe_id}.md",
+    )
+    for path in candidates:
+        if path.is_file():
+            text = path.read_text(encoding="utf-8").strip()
+            return text[:_MAX_EXEMPLAR_CHARS] if text else None
+    return None
+
+
+def prompt_rules(spec: OutputFormatSpec, lang: str = "English", *, include_exemplar: bool = True) -> str:
+    """System-prompt directive enforcing the universal 3-part Executive Summary backbone, anti-slop rules, and gold-standard exemplar."""
     german = lang.casefold().startswith("ger") or lang.casefold().startswith("de")
     sections = spec.sections_de if german else spec.sections_en
     headings = ", ".join(f"`## {h}`" for h in sections)
@@ -514,22 +536,34 @@ def prompt_rules(spec: OutputFormatSpec, lang: str = "English") -> str:
         "Grundprinzip für jede Antwort: "
         "(1) Kernaussage/Resultat als präziser zusammenfassender Einleitungssatz; "
         "(2) Erklärungen, Kerntreiber und Hausposition; "
-        "(3) Details, Evidenz & Zahlen mit präziser granularer Zerlegung pro Unternehmen/Einheit, wo Daten vorliegen."
+        "(3) Details, Evidenz & Zahlen mit präziser granularer Zerlegung pro Unternehmen/Einheit, wo Daten vorliegen. "
+        "Stil (Anti-Slop): Aktiv statt Passiv, klare Verben und Ziffern, keine Ausrufezeichen, keine Floskeln "
+        "(kein maßgeblich/ganzheitlich/dynamisches Umfeld/es lässt sich festhalten/robust/leverage/landscape, kein 'nicht nur X, sondern Y'); "
+        "kanonische Schreibweise (StewardIQ, ProxyBeacon, VOICE, WACI, PCAF, SBTi)."
         if german
         else "Universal answer principle: "
         "(1) Bottom line/result as one concise summarizing opening sentence; "
         "(2) explanations, key drivers, and house stance; "
-        "(3) details, evidence & figures with a precise granular breakdown per company/entity where data is available."
+        "(3) details, evidence & figures with a precise granular breakdown per company/entity where data is available. "
+        "Style (Anti-Slop): plain active verbs and digits, no exclamation marks, no stock filler "
+        "(no robust/landscape/leverage/pivotal/seamless/holistic/delve, no 'not just X, but Y'); "
+        "canonical spelling (StewardIQ, ProxyBeacon, VOICE, WACI, PCAF, SBTi)."
     )
     strict = (
-        " HARD-LOCK: Output must be strictly external/client-safe (mask unvalidated L3+, no causal or acting-in-concert wording)."
+        " HARD-LOCK: Output must be strictly external/client-safe (formal register, mask unvalidated L3+, no causal or acting-in-concert wording)."
         if spec.disclosure_mode == "external"
+        else ""
+    )
+    exemplar = load_exemplar(spec.id, lang) if include_exemplar else None
+    exemplar_note = (
+        f"\n\nGold-standard style & structure reference (match density and tone, never copy its sample figures):\n```markdown\n{exemplar}\n```"
+        if exemplar
         else ""
     )
     return (
         f"Output format `{spec.label}`: structure the Markdown answer in {'German' if german else 'English'} "
         f"using these exact `##` sections in order: {headings}. "
-        f"{backbone} {spec.writing_guidance}{strict}"
+        f"{backbone} {spec.writing_guidance}{strict}{exemplar_note}"
     )
 
 

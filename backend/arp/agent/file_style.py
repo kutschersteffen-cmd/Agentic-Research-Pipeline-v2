@@ -3,17 +3,106 @@ from __future__ import annotations
 
 import re
 import uuid
+from dataclasses import dataclass, replace
 from pathlib import Path
+from typing import Any
 
 import arp.reporting
 
 INK, INK_2, LINE = "#071426", "#455B6E", "#E9E8EA"
+ACCENT = "#2B6CD9"
 GREEN, AMBER = "#1A7A2F", "#9A5218"  # checked; a person must look
 SERIES = ["#7D8CA0", "#2A6FBB"]  # the greys and blues of the chat's charts (`palettes.ts`, App)
 FONT = "Geist"  # Word and PDF carry the font with them
 OFFICE_FONT = "Segoe UI"  # Excel and PowerPoint cannot: the nearest font that Office has
 _STYLE = Path(arp.reporting.__file__).parent / "style"
 _NUMBER_RE = re.compile(r"^(?:—|[-+−]?[\d.,]+(?: ?%| (?:of|von) \d+)?)$")
+_HEX_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
+
+
+@dataclass(frozen=True)
+class DocumentTheme:
+    """Variable brand token set for DOCX, XLSX, PDF, and PPTX exports."""
+
+    name: str
+    ink: str = INK
+    ink_2: str = INK_2
+    line: str = LINE
+    accent: str = ACCENT
+    green: str = GREEN
+    amber: str = AMBER
+    font: str = FONT
+    office_font: str = OFFICE_FONT
+    brand_label: str = "ARP v2 Research & Stewardship Brief"
+
+
+DOCUMENT_THEMES: dict[str, DocumentTheme] = {
+    "arp_house": DocumentTheme("arp_house"),
+    "committee_print": DocumentTheme(
+        "committee_print",
+        ink="#0F172A",
+        ink_2="#475569",
+        line="#CBD5E1",
+        accent="#1E3A8A",
+        brand_label="Investment Committee Brief",
+    ),
+    "client_clean": DocumentTheme(
+        "client_clean",
+        ink="#1A1A1A",
+        ink_2="#555555",
+        line="#E2E2E2",
+        accent="#0F4C81",
+        brand_label="Client Research & Stewardship Report",
+    ),
+    "client_pitch": DocumentTheme(
+        "client_pitch",
+        ink="#0A192F",
+        ink_2="#486581",
+        line="#D9E2EC",
+        accent="#1D4ED8",
+        brand_label="Client Pitch & Strategy Briefing",
+    ),
+    "marine_accent": DocumentTheme(
+        "marine_accent",
+        ink="#0B1320",
+        ink_2="#4A5D73",
+        line="#D6DEE8",
+        accent="#1F66D1",
+        brand_label="ARP v2 Executive Brief",
+    ),
+}
+
+
+def resolve_theme(
+    source: str | dict[str, Any] | DocumentTheme | None = None,
+    overrides: dict[str, Any] | None = None,
+) -> DocumentTheme:
+    """Resolve a variable DocumentTheme from a preset name, turn payload, or custom brand_tokens dict."""
+    if isinstance(source, DocumentTheme):
+        base = source
+        custom = overrides or {}
+    elif isinstance(source, dict):
+        preset_key = str(source.get("document_theme") or "arp_house").strip().casefold()
+        base = DOCUMENT_THEMES.get(preset_key, DOCUMENT_THEMES["arp_house"])
+        raw_tokens = source.get("brand_tokens") if isinstance(source.get("brand_tokens"), dict) else {}
+        custom = {**raw_tokens, **(overrides or {})}
+    else:
+        preset_key = str(source or "arp_house").strip().casefold()
+        base = DOCUMENT_THEMES.get(preset_key, DOCUMENT_THEMES["arp_house"])
+        custom = overrides or {}
+
+    if not custom:
+        return base
+    updates: dict[str, str] = {}
+    for color_key in ("ink", "ink_2", "line", "accent", "green", "amber"):
+        val = custom.get(color_key)
+        if isinstance(val, str) and _HEX_RE.match(val.strip()):
+            updates[color_key] = val.strip().upper()
+    for text_key in ("font", "office_font", "brand_label"):
+        val = custom.get(text_key)
+        if isinstance(val, str) and 1 <= len(val.strip()) <= 80:
+            updates[text_key] = val.strip()
+    return replace(base, **updates) if updates else base
 
 
 def rgb(color: str) -> str:
